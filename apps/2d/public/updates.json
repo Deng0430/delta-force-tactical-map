@@ -2,12 +2,16 @@
   "schemaVersion": 1,
   "platforms": {
     "desktop": {
-      "tag": "v0.2.1-beta.1",
-      "installer": "deltaforce-tactical-map-0.2.1-beta.1-webview2-setup.exe"
+      "tag": "v0.2.1-beta.2",
+      "installer": "deltaforce-tactical-map-0.2.1-beta.2-webview2-setup.exe",
+      "size": 66104256,
+      "sha256": "4d300dece478f8fc09bc7c52e4434b758a5bbea976126a70f9e355a3f5c7e647"
     },
     "android": {
-      "tag": "v0.2.1-beta.1",
-      "installer": "deltaforce-tactical-map-0.2.1-beta.1-android-debug.apk"
+      "tag": "v0.2.1-beta.2",
+      "installer": "deltaforce-tactical-map-0.2.1-beta.2-android-debug.apk",
+      "size": 71450299,
+      "sha256": "89b971d769e4841f00b9b13eb9471efb9a6316f27e69d23ee55ce7970af2c1b2"
     }
   }
 }

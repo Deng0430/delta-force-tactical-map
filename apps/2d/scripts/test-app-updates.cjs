@@ -106,6 +106,29 @@ test('manifest rejects unknown schema, missing platform, and wrong installer nam
   }
 })
 
+test('native download requires an exact size and a SHA-256 digest from either trusted feed', () => {
+  const data = manifest()
+  const entry = data.platforms.desktop
+  assert.equal(selectManifestUpdate(data, '0.2.1', 'desktop').installer, undefined)
+  entry.size = 123
+  assert.throws(() => selectManifestUpdate(data, '0.2.1', 'desktop'), /Invalid installer integrity/)
+  entry.sha256 = 'A'.repeat(64)
+  assert.deepEqual(selectManifestUpdate(data, '0.2.1', 'desktop').installer, { ...entry, sha256: 'a'.repeat(64) })
+  for (const size of [0, -1, 123.5, 513 * 1024 * 1024, '123']) {
+    entry.size = size
+    assert.throws(() => selectManifestUpdate(data, '0.2.1', 'desktop'), /Invalid installer integrity/)
+  }
+  const version = '0.3.0-beta.2'
+  const apiAssets = release(version, ['webview2-setup.exe'])
+  assert.equal(selectAppUpdate([apiAssets], '0.2.1', 'desktop').installer, undefined)
+  apiAssets.assets[0].digest = 'sha256:' + 'b'.repeat(64)
+  assert.deepEqual(selectAppUpdate([apiAssets], '0.2.1', 'desktop').installer, {
+    tag: 'v' + version, installer: apiAssets.assets[0].name, size: 123, sha256: 'b'.repeat(64),
+  })
+  apiAssets.assets[0].digest = 'md5:' + 'b'.repeat(32)
+  assert.equal(selectAppUpdate([apiAssets], '0.2.1', 'desktop').installer, undefined)
+})
+
 test('checks Pages only when its manifest is valid, even if no newer version exists', async (t) => {
   const calls = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, UPDATES_MANIFEST_URL)

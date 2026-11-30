@@ -166,7 +166,7 @@ npm run android:open
 ### 手动发布与更新检测
 
 1. 先在 GitHub Release 发布对应平台的安装包，确认不是草稿，且下载链接可用。
-2. 编辑 [`public/updates.json`](public/updates.json)：Windows 对应 `desktop`，Android 对应 `android`。只修改已发布平台的 `tag`（Release 标签）和 `installer`（附件的完整文件名），另一平台保留上一条。下载和更新说明链接都由应用根据这两个字段构造。
+2. 编辑 [`public/updates.json`](public/updates.json)：Windows 对应 `desktop`，Android 对应 `android`。只修改已发布平台的 `tag`（Release 标签）、`installer`（附件完整文件名）、`size`（字节数）和 `sha256`（64 位十六进制校验值，不含 `sha256:` 前缀），另一平台保留上一条。`size` 和 `sha256` 必须与实际上传的附件相符，缺少两者的旧条目只能通过浏览器下载。Android 每次发布新版本还需要递增 `versionCode`，并保持与已分发 APK 相同的签名。
 3. 将清单提交并推送至 `main`，等待现有 GitHub Pages 部署，确认 `https://deng0430.github.io/delta-force-tactical-map/updates.json` 已可读取。Pages 边缘缓存最多可能使旧清单再出现几分钟。
 
 只有更高的语义化版本会触发通知，开发期同版本重打包不会触发。Pages 不可用时客户端才回退到 GitHub Releases API；两处均失败时，手动检查会报告暂时无法检查。

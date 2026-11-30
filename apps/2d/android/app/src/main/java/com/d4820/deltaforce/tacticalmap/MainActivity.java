@@ -35,6 +35,7 @@ public class MainActivity extends BridgeActivity {
         // This avoids changing cutout/edge-to-edge geometry during the first WebView frame.
         configureWindowBeforeContent();
         registerPlugin(TacticalBoardFilesPlugin.class);
+        registerPlugin(UpdateInstallerPlugin.class);
         super.onCreate(savedInstanceState);
         applyWebViewBackground();
         installWebContentLifecycleBridge();

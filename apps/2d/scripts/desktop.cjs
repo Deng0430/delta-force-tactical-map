@@ -20,9 +20,9 @@ if (result.error) { console.error(result.error); process.exit(1) }
 if (result.status !== 0) process.exit(result.status ?? 1)
 if (args[0] === 'build' && process.platform === 'win32' && !args.includes('--no-bundle')) {
   const bundle = path.join(root, 'src-tauri/target/release/bundle/nsis')
-  const installers = fs.readdirSync(bundle).filter((name) => name.endsWith('-setup.exe'))
-  if (installers.length !== 1) throw new Error('Expected exactly one Windows NSIS installer')
   const version = require('../package.json').version
+  const installers = fs.readdirSync(bundle).filter((name) => name.endsWith('-setup.exe') && name.split('_').at(-2) === version)
+  if (installers.length !== 1) throw new Error(`Expected exactly one Windows NSIS installer for ${version}`)
   const output = path.join(root, `release/deltaforce-tactical-map-${version}-webview2-setup.exe`)
   fs.mkdirSync(path.dirname(output), { recursive: true })
   fs.copyFileSync(path.join(bundle, installers[0]), output)

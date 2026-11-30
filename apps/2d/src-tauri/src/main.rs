@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod legacy;
+mod updates;
 
 use std::{fs, io::Write, path::PathBuf};
 use tauri::{ipc::InvokeBody, Manager, WebviewUrl, WebviewWindowBuilder};
@@ -160,6 +161,7 @@ async fn save_export(
 
 fn main() {
     tauri::Builder::default()
+        .manage(updates::UpdateDownloads::default())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             let _ = open_window(app, false);
         }))
@@ -169,6 +171,10 @@ fn main() {
             toggle_fullscreen,
             open_external,
             save_export,
+            updates::update_download_start,
+            updates::update_download_status,
+            updates::update_download_cancel,
+            updates::update_download_open,
             legacy::legacy_storage
         ])
         .setup(|app| {

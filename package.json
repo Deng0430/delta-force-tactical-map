@@ -1,7 +1,7 @@
 {
   "name": "deltaforce-map-workspace",
   "private": true,
-  "version": "0.2.1-beta.1",
+  "version": "0.2.1-beta.2",
   "description": "Independent 2D/3D development entries and shared tactical foundations",
   "type": "module",
   "engines": { "node": ">=24" },

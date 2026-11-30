@@ -94,11 +94,38 @@
   border: 1px solid rgba(1, 255, 132, .46);
   border-radius: 2px;
   text-decoration: none;
+  color: var(--green);
 }
 
-.app-update-offer-actions .app-update-download:hover {
+.app-update-offer-actions .app-update-download:not(:disabled):hover {
   background: rgba(1, 255, 132, .1);
 }
+
+.app-update-transfer {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 8px;
+}
+
+.app-update-transfer progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1px;
+  background: #263532;
+  accent-color: var(--green);
+}
+
+.app-update-transfer progress::-webkit-progress-bar { background: #263532; }
+.app-update-transfer progress::-webkit-progress-value { background: var(--green); }
+.app-update-transfer progress::-moz-progress-bar { background: var(--green); }
+.app-update-transfer-size { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-update-transfer-hint { color: #aab5b8; }
+.app-update-transfer-warning { color: var(--gold); }
+.app-update-transfer-ready { color: var(--green); }
+.app-update-offer p:is(.app-update-transfer-hint, .app-update-transfer-warning, .app-update-transfer-ready) { margin: 3px 0 6px; }
 
 .app-update-check :is(button, a):focus-visible {
   outline: 2px solid var(--green);

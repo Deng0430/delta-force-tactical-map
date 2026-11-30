@@ -5,6 +5,7 @@ export const RELEASES_URL = 'https://github.com/' + REPOSITORY + '/releases'
 export const UPDATES_MANIFEST_URL = 'https://deng0430.github.io/delta-force-tactical-map/updates.json'
 const RELEASES_API = 'https://api.github.com/repos/' + REPOSITORY + '/releases?per_page=30'
 const SOURCE_TIMEOUT_MS = 4_000
+const MAX_INSTALLER_BYTES = 512 * 1024 * 1024
 
 export type UpdatePlatform = Exclude<PlatformKind, 'web'>
 
@@ -51,6 +52,14 @@ export interface AppUpdate {
   isPreview: boolean
   downloadUrl: string
   releaseUrl: string
+  installer?: UpdateInstaller
+}
+
+export interface UpdateInstaller {
+  tag: string
+  installer: string
+  size: number
+  sha256: string
 }
 
 /** A skipped notice is a ceiling, not a permanent opt-out from future updates. */
@@ -67,17 +76,25 @@ function platformInstallerNames(platform: UpdatePlatform, version: string): stri
   return suffixes.map((suffix) => 'deltaforce-tactical-map-' + version + '-' + suffix)
 }
 
-function platformInstaller(assets: unknown, platform: UpdatePlatform, version: string): string | undefined {
+function platformInstaller(assets: unknown, platform: UpdatePlatform, version: string) {
   if (!Array.isArray(assets)) return
   return platformInstallerNames(platform, version)
-    .find((name) => assets.some((asset) => asset?.name === name && asset.state === 'uploaded' && asset.size > 0))
+    .map((name) => assets.find((asset: unknown) => isRecord(asset) && asset.name === name
+      && asset.state === 'uploaded' && typeof asset.size === 'number' && asset.size > 0))
+    .find(isRecord)
 }
 
 function releaseVersion(tag: string): string {
   return tag.replace(/^v/, '')
 }
 
-function toAppUpdate(tag: string, installer: string, isPreview: boolean): AppUpdate {
+function installerIntegrity(tag: string, installer: string, size: unknown, sha256: unknown): UpdateInstaller | undefined {
+  if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 1 || size > MAX_INSTALLER_BYTES
+    || typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(sha256)) return
+  return { tag, installer, size, sha256: sha256.toLowerCase() }
+}
+
+function toAppUpdate(tag: string, installer: string, isPreview: boolean, integrity?: UpdateInstaller): AppUpdate {
   // Only link to this repository, regardless of the response source.
   const target = encodeURIComponent(tag)
   return {
@@ -85,6 +102,7 @@ function toAppUpdate(tag: string, installer: string, isPreview: boolean): AppUpd
     isPreview,
     releaseUrl: RELEASES_URL + '/tag/' + target,
     downloadUrl: RELEASES_URL + '/download/' + target + '/' + encodeURIComponent(installer),
+    ...(integrity ? { installer: integrity } : {}),
   }
 }
 
@@ -92,6 +110,7 @@ interface ManifestEntry {
   tag: string
   installer: string
   version: Version
+  integrity?: UpdateInstaller
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -102,7 +121,9 @@ function parseManifestEntry(value: unknown, platform: UpdatePlatform): ManifestE
   if (isRecord(value) && typeof value.tag === 'string' && typeof value.installer === 'string') {
     const version = parseVersion(value.tag)
     if (version && platformInstallerNames(platform, releaseVersion(value.tag)).includes(value.installer)) {
-      return { tag: value.tag, installer: value.installer, version }
+      const integrity = installerIntegrity(value.tag, value.installer, value.size, value.sha256)
+      if (!integrity && ('size' in value || 'sha256' in value)) throw new Error('Invalid installer integrity: ' + platform)
+      return { tag: value.tag, installer: value.installer, version, integrity }
     }
   }
   throw new Error('Invalid update manifest entry: ' + platform)
@@ -123,7 +144,7 @@ export function selectManifestUpdate(manifest: unknown, currentVersion: string, 
   if (!current) throw new Error('Invalid installed version')
   const entry = parseUpdateManifest(manifest)[platform]
   if (compareVersions(entry.version, current) <= 0) return null
-  return toAppUpdate(entry.tag, entry.installer, entry.version.prerelease.length > 0)
+  return toAppUpdate(entry.tag, entry.installer, entry.version.prerelease.length > 0, entry.integrity)
 }
 
 export function selectAppUpdate(releases: unknown, currentVersion: string, platform: UpdatePlatform): AppUpdate | null {
@@ -134,11 +155,13 @@ export function selectAppUpdate(releases: unknown, currentVersion: string, platf
     if (release?.draft !== false || typeof release.tag_name !== 'string') continue
     const version = parseVersion(release.tag_name)
     if (!version || compareVersions(version, latest?.version ?? current) <= 0) continue
-    const installer = platformInstaller(release.assets, platform, releaseVersion(release.tag_name))
-    if (!installer) continue
+    const asset = platformInstaller(release.assets, platform, releaseVersion(release.tag_name))
+    if (!asset || typeof asset.name !== 'string') continue
+    const integrity = typeof asset.digest === 'string' && asset.digest.startsWith('sha256:')
+      ? installerIntegrity(release.tag_name, asset.name, asset.size, asset.digest.slice(7)) : undefined
     latest = {
       version,
-      update: toAppUpdate(release.tag_name, installer, version.prerelease.length > 0 || release.prerelease === true),
+      update: toAppUpdate(release.tag_name, asset.name, version.prerelease.length > 0 || release.prerelease === true, integrity),
     }
   }
   return latest?.update ?? null

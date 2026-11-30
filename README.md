@@ -29,6 +29,10 @@
 - 内置各地图的胜者为王基础数据；天际港暂以对应端攻防数据的独立深复制作为底稿，待进一步适配。
 - 正式版和编辑器支持复制、粘贴、撤回、恢复、多选和快捷删除。
 
+## 0.2.1-beta.2 更新内容
+
+- **应用内下载更新**：Windows 和 Android 可从启动弹窗直接下载新版本，显示下载进度，支持取消和重试。校验通过后可打开系统安装器，须由用户确认安装；Android 首次安装可能需要授权。没有校验信息时仍可通过浏览器下载。
+
 ## 0.2.1-beta.1 更新内容
 
 在 [GitHub Releases](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.1-beta.1) 下载 Windows x64 WebView2 安装包和 Android 测试 APK。本次不再提供 Electron 安装包。
