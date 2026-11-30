@@ -1,0 +1,64 @@
+[
+  {
+    "id": "stormeye-d1-d2",
+    "label": "D1–D2 整体",
+    "url": "/maps/stormeye-interior-v1/d1-d2.webp",
+    "bounds": [
+      [
+        -101.31687175137765,
+        118.3448960400557
+      ],
+      [
+        -72.70647324057124,
+        143.28729474178436
+      ]
+    ]
+  },
+  {
+    "id": "stormeye-c-driveway-water",
+    "label": "C 区下层车道与水路",
+    "url": "/maps/stormeye-interior-v1/c-driveway-water.webp",
+    "bounds": [
+      [
+        -112.32087117861089,
+        109.394976505906
+      ],
+      [
+        -85.76455256088802,
+        126.85465559711606
+      ]
+    ]
+  },
+  {
+    "id": "stormeye-d1-upper",
+    "label": "D1 上层",
+    "url": "/maps/stormeye-interior-v1/d1-upper.webp",
+    "bounds": [
+      [
+        -98.52919189647857,
+        123.33337578040143
+      ],
+      [
+        -84.0039126525307,
+        135.0709751694502
+      ]
+    ],
+    "defaultVisible": false
+  },
+  {
+    "id": "stormeye-d2-underpass",
+    "label": "D2 下层",
+    "url": "/maps/stormeye-interior-v1/d2-underpass.webp",
+    "bounds": [
+      [
+        -80.62935282817918,
+        121.86617585677033
+      ],
+      [
+        -72.99991322529746,
+        136.3914551007182
+      ]
+    ],
+    "defaultVisible": false
+  }
+]

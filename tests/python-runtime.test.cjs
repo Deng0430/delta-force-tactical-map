@@ -1,0 +1,21 @@
+const test = require('node:test'), assert = require('node:assert/strict')
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {spawnSync} = require('node:child_process')
+const root = path.resolve(__dirname, '..')
+test('selected Conda runtime is discoverable without requiring terminal activation', () => {
+  const runtime = require('../scripts/workspace-paths.cjs')
+  assert.equal(runtime.PYTHON_KIND, 'conda')
+  assert.ok(fs.existsSync(path.join(runtime.PYTHON_ENV, 'conda-meta/history')))
+  assert.ok(fs.existsSync(runtime.CONDA_EXE))
+  assert.notEqual(runtime.PYTHON_ENV.toLowerCase(), path.resolve(runtime.CONDA_BASE).toLowerCase())
+})
+test('Python runner refuses Conda base before spawning any interpreter', t => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'map-tool-python-runtime-'))
+  t.after(() => fs.rmSync(fixture, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(fixture, 'conda-meta'))
+  if (process.platform !== 'win32') fs.mkdirSync(path.join(fixture, 'bin'))
+  fs.writeFileSync(path.join(fixture, 'conda-meta/history'), '')
+  fs.writeFileSync(path.join(fixture, process.platform === 'win32' ? 'python.exe' : 'bin/python'), '')
+  const script = "const assert=require('node:assert/strict');const {spawnPython}=require('./scripts/python-runtime.cjs');assert.throws(()=>spawnPython('never-executed.py'),/not Conda base/);"
+  const result = spawnSync(process.execPath, ['-e',script], {cwd:root,encoding:'utf8',env:{...process.env,DELTAFORCE_PYTHON_ENV:fixture,DELTAFORCE_CONDA_BASE_PREFIX:fixture}})
+  assert.equal(result.status, 0, result.stderr)
+})

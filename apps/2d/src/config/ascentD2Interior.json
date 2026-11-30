@@ -1,0 +1,15 @@
+{
+  "id": "ascent-d2-interior",
+  "label": "D2区室内图",
+  "url": "/maps/ascent-d2-interior-v1/section.webp",
+  "bounds": [
+    [
+      -181.87756,
+      185.03203999999997
+    ],
+    [
+      -164.46956,
+      200.90403999999998
+    ]
+  ]
+}

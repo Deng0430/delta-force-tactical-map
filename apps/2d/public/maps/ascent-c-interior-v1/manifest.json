@@ -1,0 +1,42 @@
+{
+  "id": "ascent-c-interior",
+  "label": "C区室内图",
+  "url": "/maps/ascent-c-interior-v1/section.webp",
+  "bounds": [
+    [
+      -150.91745659422253,
+      172.9307513956774
+    ],
+    [
+      -124.40181045841224,
+      205.84024128054827
+    ]
+  ],
+  "sourceType": "approved-native-mesh-render",
+  "imageGenerationUsed": false,
+  "sourceImage": "source/PC提取资源/攀升/C区通道裁切预览_v4_2026-11-13/approved-trimmed-map.png",
+  "sourceSha256": "ab634ef452ba47f0ca86100ebf0223135b10a762866572bc4315bc3630e94c16",
+  "assetSha256": "64fe3c83c09137d7627f0f680c38eac9c1164b62da801ad9e922d1dffdd28972",
+  "imageSize": [
+    3600,
+    2900
+  ],
+  "worldBoundsBlenderMeters": [
+    1960.9707067063457,
+    2168.1241921423634,
+    2253.45868277873,
+    2510.5640725042836
+  ],
+  "coordinateTransform": {
+    "worldXAtLatZeroMeters": 989.0815625,
+    "worldYAtLngZeroMeters": 902.4371875,
+    "metersPerMapUnit": 7.8125,
+    "imageRight": "Blender +Y",
+    "imageDown": "Blender +X"
+  },
+  "transparentBackgroundPixels": 6834356,
+  "bakedObjectiveLabels": false,
+  "bakedCaptureAreas": false,
+  "availability": "All platforms, modes and stages for ascent; user visibility toggle only.",
+  "applicationDataChanged": false
+}

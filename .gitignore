@@ -1,117 +1,51 @@
-# Dependencies
-/node_modules/
-
-# Build output and distributables
-/dist/
-/dist-ssr/
+# All application-local dependencies, private extraction data and build outputs.
+**/node_modules/
+**/.tools/
+**/.venv/
+**/.gradle/
+**/dist/
+**/dist-pages/
+**/dist-ssr/
+**/target/
+**/gen/
+**/source/
+**/resources/
+**/tmp/
+/demo/
+/apps/*/demo/
+**/release/
 /release/
-/release-optimized/
-/release-v010-*/
-/release-staging*/
-/release-build-*/
-/electron-dist-*/
-/out/
+/.worktrees/
+/tools/python/runtime.local.json
+*.log
+*.py[cod]
+**/__pycache__/
 *.exe
 *.msi
-*.blockmap
-*.zip
-*.7z
 *.apk
 *.aab
-
-# Private signing material and local Python environments
+*.zip
+*.7z
 *.jks
 *.keystore
-/.venv/
-
-# Recording/demo-only material
-/demo/
-/tmp/
-/tmp-*.js
-/tmp-*.png
-
-# Local detailed development notes (README keeps the public summary)
-/docs/双端详细更新记录.md
-# Local extraction reports and audits (not application documentation)
-/docs/ascent-pc-attack-defense-sync.md
-/docs/ascent-pc-s5-basemap.md
-/docs/ember-client-regions.md
-/docs/ember-mobile-basemap.md
-/docs/ember-pc-winner-vehicles.md
-/docs/ember-surface-heights.md
-/docs/trench-pc-basemap.md
-/docs/trench-surface-heights.md
-/docs/烬区胜者为王区域_PC资源对标.md
-
-# Local resource extraction/probing tools; the app builds from frozen runtime data.
-/scripts/*.py
-/scripts/lib/*.py
-/scripts/archive-*.ps1
-/scripts/audit-*.cjs
-/scripts/capture-*-runtime.cjs
-/scripts/snapshot-*-app.cjs
-/scripts/sync-*.cjs
-# Local evidence/archived-resource audits require ignored source files.
-/scripts/test-ascent-event-basemap.cjs
-/scripts/test-ascent-infantry-spawn-areas.cjs
-/scripts/test-flashpoint-infantry-spawn-areas.cjs
-/scripts/test-infantry-spawn-areas.cjs
-/scripts/test-ascent-pc-ad-deployment.cjs
-/scripts/test-ascent-pc-ad-isolation.cjs
-/scripts/test-ascent-pc-ad-spatial.cjs
-
-# Local map source assets
-/map_source/
-/source/
-# Retired uncompressed basemaps; keep only the selected Q80 runtime versions.
-/public/maps/ember-mobile-v1/
-/public/maps/trench-pc-v1/
-# Superseded height packs and disabled S5 experiment (active versions remain tracked).
-/public/maps/ascent-pc-s5-render-v1/
-/public/maps/ascent-surfaces-v1/
-/public/maps/flashpoint-surfaces-v1/
-/public/maps/stormeye-surfaces-v1/
-/public/maps/trench-surfaces-v1/
-/public/maps/trench-surfaces-v2/
-
-# Logs and runtime files
-/logs/
-/window.xml
-*.log
-*.pid
-*.seed
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# Environment and local overrides
 .env
 .env.*
 !.env.example
-*.local
-
-# Tests and caches
-/coverage/
-/.vite/
-__pycache__/
-*.py[cod]
-*.tsbuildinfo
-.eslintcache
-
-# Editors and local tooling
-/.vscode/
-/.idea/
-/.codex/
-/.cursor/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Operating-system files
-.DS_Store
-Thumbs.db
-Desktop.ini
+**/local.properties
+**/android/**/build/
+**/android/capacitor-cordova-android-plugins/
+**/android/app/src/main/assets/
+**/.idea/
+**/.vscode/
+# Compatibility aliases contain no second copy of native projects.
+/native/desktop/
+/native/android/
+# Retired runtime packs must not be reintroduced by the 3D snapshot.
+**/public/maps/ascent-pc-s5-render-v1/
+**/public/maps/ascent-surfaces-v1/
+**/public/maps/flashpoint-surfaces-v1/
+**/public/maps/stormeye-surfaces-v1/
+**/public/maps/trench-surfaces-v1/
+**/public/maps/trench-surfaces-v2/
+**/public/maps/ember-mobile-v1/
+**/public/maps/trench-pc-v1/

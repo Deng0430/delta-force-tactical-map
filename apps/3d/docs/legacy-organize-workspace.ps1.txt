@@ -1,0 +1,93 @@
+# Retired one-time migration implementation, kept as evidence only.
+param([switch]$Apply)
+$ErrorActionPreference = 'Stop'
+$projectDirectory = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$expectedProjectDirectory = 'D:\Programming\map-tool-3D'
+if ($projectDirectory -ne $expectedProjectDirectory) { throw 'Unexpected workspace; refusing migration.' }
+function Assert-ProjectPath([string]$path) {
+    $absolute = [IO.Path]::GetFullPath($path)
+    if (-not $absolute.StartsWith($projectDirectory + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Path outside the named workspace: $absolute"
+    }
+    return $absolute
+}
+$legacyResourceDirectory = Assert-ProjectPath (Join-Path $projectDirectory 'android-static-analysis')
+$resourceDirectory = Assert-ProjectPath (Join-Path $projectDirectory 'resources')
+$scriptDirectory = Assert-ProjectPath (Join-Path $projectDirectory 'scripts')
+$documentDirectory = Assert-ProjectPath (Join-Path $projectDirectory 'docs')
+$launcherDirectory = Assert-ProjectPath (Join-Path $projectDirectory 'launchers')
+if (-not (Test-Path -LiteralPath $legacyResourceDirectory)) { throw 'Legacy resource directory not found; migration may already have run.' }
+if (Test-Path -LiteralPath $resourceDirectory) { throw 'Destination resources already exists; no merge or overwrite is allowed.' }
+$pythonFiles = @(Get-ChildItem -LiteralPath $projectDirectory -File -Filter '*.py')
+$documentFiles = @(Get-ChildItem -LiteralPath $projectDirectory -File -Filter '*.md' | Where-Object Name -ne 'README.md')
+$launcherFiles = @(Get-ChildItem -LiteralPath $projectDirectory -File -Filter '*.cmd')
+foreach ($set in @(@{Files=$pythonFiles;Target=$scriptDirectory},@{Files=$documentFiles;Target=$documentDirectory},@{Files=$launcherFiles;Target=$launcherDirectory})) {
+    foreach ($file in $set.Files) {
+        $destination = Assert-ProjectPath (Join-Path $set.Target $file.Name)
+        if (Test-Path -LiteralPath $destination) { throw "Destination already exists: $destination" }
+    }
+}
+Write-Output "Workspace: $projectDirectory"
+Write-Output "Python scripts: $($pythonFiles.Count); documents: $($documentFiles.Count); launchers: $($launcherFiles.Count)"
+Write-Output 'Resources will be renamed as one directory on the same drive; no game payload will be edited.'
+if (-not $Apply) { exit 0 }
+$protectedFiles = @(Get-ChildItem -LiteralPath $legacyResourceDirectory -Recurse -File | Where-Object {
+    $_.Extension -in @('.blend','.glb') -or $_.Name -eq 'com.tencent.tmgp.dfm.tar.bak'
+})
+$protected = @()
+foreach ($file in $protectedFiles) {
+    Write-Output "Hashing before move: $($file.Name)"
+    $relative = [IO.Path]::GetRelativePath($legacyResourceDirectory,$file.FullName)
+    $protected += [pscustomobject]@{ RelativePath=$relative;Bytes=$file.Length;Sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
+}
+foreach ($directory in @($scriptDirectory,$documentDirectory,$launcherDirectory)) {
+    if (-not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Path $directory | Out-Null }
+}
+Move-Item -LiteralPath $legacyResourceDirectory -Destination $resourceDirectory
+$utf8 = [Text.UTF8Encoding]::new($false)
+$moved = @()
+foreach ($file in $pythonFiles) {
+    $destination = Assert-ProjectPath (Join-Path $scriptDirectory $file.Name)
+    $before = [IO.File]::ReadAllText($file.FullName)
+    # Mechanical relocation only: project data stays relative to the project,
+    # while sibling-module imports stay relative to the script directory.
+    $after = $before.Replace('android-static-analysis','resources')
+    $after = $after.Replace('Path(__file__).resolve().parent','Path(__file__).resolve().parents[1]')
+    $after = $after.Replace('sys.path.insert(0,str(BASE))','sys.path.insert(0,str(Path(__file__).resolve().parent))')
+    $after = $after.Replace('sys.path.insert(0, str(BASE))','sys.path.insert(0, str(Path(__file__).resolve().parent))')
+    $after = $after.Replace('sys.path.insert(0, str(Path(__file__).resolve().parents[1]))','sys.path.insert(0, str(Path(__file__).resolve().parent))')
+    $after = $after.Replace('sys.path.insert(0,str(Path(__file__).resolve().parents[1]))','sys.path.insert(0,str(Path(__file__).resolve().parent))')
+    Move-Item -LiteralPath $file.FullName -Destination $destination
+    [IO.File]::WriteAllText($destination,$after,$utf8)
+    $moved += [pscustomobject]@{From=$file.Name;To=('scripts/'+$file.Name);Kind='python';MechanicalPathUpdate=($after -ne $before)}
+}
+foreach ($file in $documentFiles) {
+    $destination = Assert-ProjectPath (Join-Path $documentDirectory $file.Name)
+    Move-Item -LiteralPath $file.FullName -Destination $destination
+    $moved += [pscustomobject]@{From=$file.Name;To=('docs/'+$file.Name);Kind='documentation'}
+}
+foreach ($file in $launcherFiles) {
+    $destination = Assert-ProjectPath (Join-Path $launcherDirectory $file.Name)
+    $contents = [IO.File]::ReadAllText($file.FullName).Replace('%~dp0android-static-analysis','%~dp0..\resources')
+    Move-Item -LiteralPath $file.FullName -Destination $destination
+    [IO.File]::WriteAllText($destination,$contents,$utf8)
+    $moved += [pscustomobject]@{From=$file.Name;To=('launchers/'+$file.Name);Kind='launcher'}
+}
+$legacyCache = Assert-ProjectPath (Join-Path $projectDirectory '__pycache__')
+if ((Test-Path -LiteralPath $legacyCache) -and -not (Test-Path -LiteralPath (Join-Path $scriptDirectory '__pycache__'))) {
+    Move-Item -LiteralPath $legacyCache -Destination (Join-Path $scriptDirectory '__pycache__')
+}
+$reportDirectory = Assert-ProjectPath (Join-Path $resourceDirectory 'workspace-migration')
+New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null
+$reportFile = Join-Path $reportDirectory 'organization-20261109.json'
+$verification = @()
+foreach ($entry in $protected) {
+    $current = Assert-ProjectPath (Join-Path $resourceDirectory $entry.RelativePath)
+    Write-Output "Verifying after move: $([IO.Path]::GetFileName($current))"
+    $same = ((Get-Item -LiteralPath $current).Length -eq $entry.Bytes) -and ((Get-FileHash -LiteralPath $current -Algorithm SHA256).Hash -eq $entry.Sha256)
+    $verification += [pscustomobject]@{RelativePath=$entry.RelativePath;Bytes=$entry.Bytes;Sha256=$entry.Sha256;Unchanged=$same}
+    if (-not $same) { throw "Protected resource fingerprint changed: $current" }
+}
+$report = [ordered]@{Workspace=$projectDirectory;Moved=$moved;ProtectedFiles=$verification;ProtectedFilesUnchanged=$true;DeletedFiles=0;RawArchiveAndModelsRebuilt=$false}
+[IO.File]::WriteAllText($reportFile,($report | ConvertTo-Json -Depth 6),$utf8)
+Write-Output "MIGRATION_SUCCESS $reportFile"

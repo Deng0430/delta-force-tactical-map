@@ -1,0 +1,16 @@
+@import '../../../../packages/ui/styles/mobile.css';
+.tb-native-import-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.tb-native-import-menu .tb-native-submenu {
+  left: auto;
+  right: 0;
+}
+
+.tb-native-import-menu .tb-native-submenu::after {
+  left: auto;
+  right: 18px;
+}
+

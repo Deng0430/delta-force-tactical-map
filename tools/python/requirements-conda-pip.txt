@@ -1,0 +1,5 @@
+# The numerical and plotting stack is owned by Conda, not reinstalled by pip.
+opencv-python-headless==4.12.0.88
+capstone==5.0.9
+texture2ddecoder==1.0.6
+pycolmap==4.2.1

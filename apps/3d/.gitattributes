@@ -1,0 +1,4 @@
+# Keep ASCII-only Windows launcher stubs on CRLF; localized text lives in JSON.
+*.cmd text eol=crlf
+# Frozen height tile manifests use exact UTF-8 byte counts.
+/public/maps/**/*.json text eol=lf

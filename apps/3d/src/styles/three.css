@@ -1,0 +1,44 @@
+.map-workspace { position:absolute; inset:0; overflow:hidden; background:var(--bg-0); }
+.toolbar .map-dimension-switch { flex:0 0 auto; gap:0; }
+.toolbar .map-dimension-switch .mode-btn { padding-inline:9px; }
+.toolbar .map-dimension-switch .mode-btn:disabled { opacity:.32; cursor:not-allowed; }
+.flat-map-engine { position:absolute; inset:0; }
+.three-map-view { position:absolute; inset:0; visibility:hidden; pointer-events:none; }
+.three-map-view.active { visibility:visible; pointer-events:auto; }
+.three-scene-host,.three-map-canvas { display:block; width:100%; height:100%; outline:none; touch-action:none; }
+/* The original Leaflet UI stays above the 3D canvas. Empty ground belongs to
+   the camera; only the original interactive markers, editors and controls hit. */
+.mode-3d .flat-map-engine { visibility:visible; pointer-events:none; z-index:20; }
+.mode-3d .flat-map-engine .leaflet-container { background:transparent; pointer-events:none; }
+.mode-3d .flat-map-engine .leaflet-pane { pointer-events:none; }
+.mode-3d .flat-map-engine .leaflet-interactive,
+.mode-3d .flat-map-engine .leaflet-popup,
+.mode-3d .flat-map-engine .leaflet-control,
+.mode-3d .flat-map-engine .op-bubble,
+.mode-3d .flat-map-engine .op-rename,
+.mode-3d .flat-map-engine .route-editor-panel,
+.mode-3d .flat-map-engine .zone-legend,
+.mode-3d .flat-map-engine .point-detail,
+.mode-3d .flat-map-engine .skill-action-hint { pointer-events:auto; }
+.mode-3d .flat-map-engine .demo-map-capture,
+.mode-3d .flat-map-engine .demo-map-frontline,
+.mode-3d .flat-map-engine .demo-map-activity { pointer-events:none !important; }
+/* First-person region strokes use real depth-tested ground geometry. The
+   screen-space copies would otherwise show through hills and buildings. */
+.mode-3d .three-exploring .demo-map-activity,
+.mode-3d .three-exploring .demo-map-capture,
+.mode-3d .three-exploring .demo-map-frontline { visibility:hidden !important; }
+.mode-3d .flat-map-engine .leaflet-container:not(.three-projected-map) .leaflet-pane { visibility:hidden; }
+.three-map-view { z-index:auto; }
+.map-3d-options { position:absolute; z-index:40; right:calc(var(--scene-right) + 15px); bottom:82px; display:flex; align-items:center; flex-wrap:wrap; max-width:calc(100% - var(--scene-left) - var(--scene-right) - 40px); gap:4px; padding:5px; background:var(--bg-1); border:1px solid var(--line-0); color:var(--tx-1); font-size:11px; pointer-events:auto; }
+.map-3d-options .seg { display:flex; }
+.map-3d-options button { border:1px solid var(--line-0); background:var(--bg-btn); color:var(--tx-0); font:inherit; padding:6px 8px; cursor:pointer; }
+.map-3d-options button.active { background:var(--gold); color:var(--on-accent); }
+.map-3d-options label { display:flex; align-items:center; gap:5px; padding:0 4px; }
+.map-3d-options select { background:var(--bg-btn); color:var(--tx-0); border:1px solid var(--line-0); padding:5px; font:inherit; }
+.map-3d-exploration-status { flex-basis:100%; padding:4px; color:var(--tx-1); }
+.map-3d-crosshair { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:white; text-shadow:0 1px 2px black; pointer-events:none; font-size:18px; }
+.map-3d-loading { position:absolute; z-index:45; top:50%; left:50%; transform:translate(-50%,-50%); display:flex; flex-direction:column; gap:12px; padding:22px; width:280px; background:var(--bg-1); border:1px solid var(--line-0); color:var(--tx-1); font-size:12px; }
+.map-3d-loading strong { color:var(--tx-0); }.map-3d-loading progress { width:100%; height:4px; accent-color:var(--gold); }
+@media(max-width:800px) { .map-3d-options { right:12px; left:12px; bottom:80px; max-width:none; } }
+

@@ -1,0 +1,95 @@
+[
+  {
+    "id": "brokentrack-b-under-bridge",
+    "label": "B 桥下",
+    "url": "/maps/brokentrack-interior-v1/b-under-bridge.webp",
+    "bounds": [
+      [
+        -114.42194913501262,
+        169.56331536865565
+      ],
+      [
+        -99.80630722612662,
+        187.6501722309021
+      ]
+    ]
+  },
+  {
+    "id": "brokentrack-c1-ground",
+    "label": "C1 底层",
+    "url": "/maps/brokentrack-interior-v1/c1-ground.webp",
+    "bounds": [
+      [
+        -119.90281485084488,
+        126.44717173744193
+      ],
+      [
+        -111.86421180095758,
+        139.2358584077172
+      ]
+    ]
+  },
+  {
+    "id": "brokentrack-c2-ground",
+    "label": "C2 底层及下沉通道",
+    "url": "/maps/brokentrack-interior-v1/c2-ground.webp",
+    "bounds": [
+      [
+        -101.63326246473737,
+        122.42787021249829
+      ],
+      [
+        -93.77735493871114,
+        131.0145598339688
+      ]
+    ]
+  },
+  {
+    "id": "brokentrack-c1-level2",
+    "label": "C1 二楼",
+    "url": "/maps/brokentrack-interior-v1/c1-level2.webp",
+    "bounds": [
+      [
+        -119.90281485084488,
+        126.44717173744193
+      ],
+      [
+        -111.86421180095758,
+        139.2358584077172
+      ]
+    ],
+    "defaultVisible": false
+  },
+  {
+    "id": "brokentrack-c1-high-walkway",
+    "label": "C1 高位走廊",
+    "url": "/maps/brokentrack-interior-v1/c1-high-walkway.webp",
+    "bounds": [
+      [
+        -119.90281485084488,
+        126.44717173744193
+      ],
+      [
+        -111.86421180095758,
+        139.2358584077172
+      ]
+    ],
+    "defaultVisible": false
+  },
+  {
+    "id": "brokentrack-c2-upper",
+    "label": "C2 上层",
+    "url": "/maps/brokentrack-interior-v1/c2-upper.webp",
+    "bounds": [
+      [
+        -101.63326246473737,
+        122.42787021249829
+      ],
+      [
+        -93.77735493871114,
+        131.0145598339688
+      ]
+    ],
+    "defaultVisible": false
+  }
+]

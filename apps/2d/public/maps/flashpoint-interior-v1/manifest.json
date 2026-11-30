@@ -1,0 +1,161 @@
+{
+  "mapId": "flashpoint",
+  "source": "PC 1.101.37119.18.19 灰蓝剖切预览",
+  "coordinateTransform": {
+    "worldXAtLatZeroMetres": 1861.382421875,
+    "worldYAtLngZeroMetres": 909.456484375,
+    "metersPerMapUnit": 4.933967895507813,
+    "imageRight": "Blender +Y",
+    "imageDown": "Blender +X"
+  },
+  "bakedObjectiveLabels": false,
+  "bakedCaptureAreas": false,
+  "overlays": [
+    {
+      "id": "flashpoint-a-hotel",
+      "label": "A 酒店一楼",
+      "url": "/maps/flashpoint-interior-v1/a-hotel.webp",
+      "bounds": [
+        [
+          -157.80758906718893,
+          75.04984293921693
+        ],
+        [
+          -149.02915740381422,
+          88.08448389392481
+        ]
+      ],
+      "imageSize": [
+        1029,
+        693
+      ],
+      "pixelsPerMetre": 16,
+      "worldBoundsBlenderMetres": [
+        2596.6875,
+        2640.0,
+        1279.75,
+        1344.0625
+      ],
+      "assetSha256": "4b2a97859bbe72c3498ac73fc103c9baef4618fd7cec746d376d8d355ac5c983",
+      "sourcePreview": "flashpoint-a-hotel.png",
+      "transparentBackgroundPixels": 291270
+    },
+    {
+      "id": "flashpoint-b2",
+      "label": "B2 海墙底层",
+      "url": "/maps/flashpoint-interior-v1/b2.webp",
+      "bounds": [
+        [
+          -147.40774434044923,
+          119.04333957255074
+        ],
+        [
+          -118.93167741510099,
+          133.34470948301254
+        ]
+      ],
+      "imageSize": [
+        1129,
+        2248
+      ],
+      "pixelsPerMetre": 16,
+      "worldBoundsBlenderMetres": [
+        2448.1875,
+        2588.6875,
+        1496.8125,
+        1567.375
+      ],
+      "assetSha256": "22215a8ecd65c1a46293e60ca043912b4d80217cec14a67b9570a4e2c663ae62",
+      "sourcePreview": "flashpoint-b2.png",
+      "transparentBackgroundPixels": 1392288
+    },
+    {
+      "id": "flashpoint-c1",
+      "label": "C1 监视区（大事件前）",
+      "url": "/maps/flashpoint-interior-v1/c1.webp",
+      "bounds": [
+        [
+          -128.07746047564433,
+          163.97421563314242
+        ],
+        [
+          -114.58679709686503,
+          177.64222106572728
+        ]
+      ],
+      "imageSize": [
+        1079,
+        1065
+      ],
+      "pixelsPerMetre": 16,
+      "worldBoundsBlenderMetres": [
+        2426.75,
+        2493.3125,
+        1718.5,
+        1785.9375
+      ],
+      "assetSha256": "ae7fd51b89aa51012451377c5b83c6c35f40f6a0dbd2088ab14d5b0b8be3ddfe",
+      "sourcePreview": "flashpoint-c1.png",
+      "transparentBackgroundPixels": 639741
+    },
+    {
+      "id": "flashpoint-c2",
+      "label": "C2 气象研究室",
+      "url": "/maps/flashpoint-interior-v1/c2.webp",
+      "bounds": [
+        [
+          -112.86404571703969,
+          153.9290550140138
+        ],
+        [
+          -94.04045343453637,
+          173.28467345793376
+        ]
+      ],
+      "imageSize": [
+        1528,
+        1486
+      ],
+      "pixelsPerMetre": 16,
+      "worldBoundsBlenderMetres": [
+        2325.375,
+        2418.25,
+        1668.9375,
+        1764.4375
+      ],
+      "assetSha256": "9efab491139c61831c9e968cb5bf2200b1cb694657f6724ec8ee8b6d5612fff7",
+      "sourcePreview": "flashpoint-c2.png",
+      "transparentBackgroundPixels": 916974
+    },
+    {
+      "id": "flashpoint-c12-level2",
+      "label": "C1–C2 二楼连廊（完整桥面）",
+      "url": "/maps/flashpoint-interior-v1/c12-level2.webp",
+      "bounds": [
+        [
+          -122.57563437781975,
+          161.49142687986475
+        ],
+        [
+          -107.52689438346313,
+          174.83430521380606
+        ]
+      ],
+      "defaultVisible": false,
+      "imageSize": [
+        790,
+        891
+      ],
+      "pixelsPerMetre": 12,
+      "worldBoundsBlenderMetres": [
+        2391.9166666666665,
+        2466.1666666666665,
+        1706.25,
+        1772.0833333333333
+      ],
+      "assetSha256": "817140b360521b1ed9c4c99b6a268655e1cc2f05a6581d58da99977ebfe4d33f",
+      "sourcePreview": "flashpoint-c12-level2.png",
+      "transparentBackgroundPixels": 484259
+    }
+  ]
+}

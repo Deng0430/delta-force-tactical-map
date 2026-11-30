@@ -1,0 +1,39 @@
+{
+  "id": "ascent-d2-interior",
+  "label": "D2区室内图",
+  "url": "/maps/ascent-d2-interior-v1/section.webp",
+  "bounds": [
+    [
+      -181.87756,
+      185.03203999999997
+    ],
+    [
+      -164.46956,
+      200.90403999999998
+    ]
+  ],
+  "sourceType": "approved-combined-section-render",
+  "sourcePreview": "ascent-s5-d2-combined.png",
+  "sourcePreviewSha256": "a1062eb23e113a3a9212efd4873d3cbb35b42f98aa21737a4f5de94150013408",
+  "assetSha256": "643b40e9ada365a4dc40f5e2ecfc35e0a54b089c438a28ef7a8f3ec7a2c59a6a",
+  "imageSize": [
+    1984,
+    2176
+  ],
+  "worldBoundsBlenderMeters": [
+    2274.0,
+    2410.0,
+    2348.0,
+    2472.0
+  ],
+  "coordinateTransform": {
+    "worldXAtLatZeroMeters": 989.0815625,
+    "worldYAtLngZeroMeters": 902.4371875,
+    "metersPerMapUnit": 7.8125,
+    "imageRight": "Blender +Y",
+    "imageDown": "Blender +X"
+  },
+  "transparentBackgroundPixels": 3203195,
+  "bakedObjectiveLabels": false,
+  "bakedCaptureAreas": false
+}

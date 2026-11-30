@@ -1,0 +1,21 @@
+name: map-tool
+variables:
+  PYTHONNOUSERSITE: "1"
+channels:
+  - https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13
+  - pip
+  - numpy=2.2.6
+  - scipy=1.16.3
+  - numba=0.62.1
+  - pillow=12.0.0
+  - matplotlib-base=3.10.6
+  - shapely=2.1.2
+  - libblas=*=*openblas
+  - pip:
+      - opencv-python-headless==4.12.0.88
+      - capstone==5.0.9
+      - texture2ddecoder==1.0.6
+      - pycolmap==4.2.1

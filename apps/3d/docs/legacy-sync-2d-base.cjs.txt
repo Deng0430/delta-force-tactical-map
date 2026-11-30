@@ -1,0 +1,127 @@
+/* Archived during workspace migration. Not an executable synchronization entry.
+ * Keep the original 2D application as the base. Only explicit viewport adapters
+ * are applied; shared domain/config/export/storage files are copied unchanged. */
+const fs = require('node:fs')
+const path = require('node:path')
+const crypto = require('node:crypto')
+const ts = require('typescript')
+const ROOT = path.resolve(__dirname, '..')
+const SOURCE = path.resolve(process.argv[2] || path.join(ROOT, '..', 'map-tools'))
+if (SOURCE === ROOT || !fs.existsSync(path.join(SOURCE, 'src/App.tsx'))) throw new Error('Specify the original map-tools project')
+const digest = value => crypto.createHash('sha256').update(value).digest('hex')
+function once(source, from, to) {
+  if (source.split(from).length !== 2) throw new Error(`2D adapter anchor changed: ${from}`)
+  return source.replace(from, to)
+}
+function afterVariable(source, name, addition) {
+  const ast = ts.createSourceFile('component.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  let end
+  const visit = node => {
+    if (ts.isVariableStatement(node) && node.declarationList.declarations.some(item => item.name.getText(ast) === name)) end = node.end
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+  if (!end) throw new Error(`2D adapter variable changed: ${name}`)
+  return source.slice(0, end) + addition + source.slice(end)
+}
+function adapt(relative, source) {
+  if (['src/App.tsx', 'src/main.tsx', 'src/mode-config-main.tsx', 'src/components/Toolbar.tsx', 'src/components/MapView.tsx', 'src/components/LayerManager.tsx'].includes(relative)) source = source.replaceAll('\r\n', '\n')
+  if (relative === 'src/App.tsx') return once(source, "import MapView from './components/MapView'", "import MapView from './components/MapWorkspace'")
+  if (relative === 'src/main.tsx' || relative === 'src/mode-config-main.tsx') {
+    source = "import { migrateLegacy3DStorage } from './utils/migrateLegacy3DStorage'\n" + source
+    return once(source, 'ReactDOM.createRoot(', 'migrateLegacy3DStorage()\n\nReactDOM.createRoot(')
+  }
+  if (relative === 'src/components/Toolbar.tsx') {
+    source = "import MapViewSwitch from './MapViewSwitch'\n" + source
+    return once(source, '      <DrawBar\n', '      <MapViewSwitch mapId={mapId} />\n      <DrawBar\n')
+  }
+  if (relative === 'src/components/MapView.tsx') {
+    source = once(source, 'interface MapViewProps {', "export interface MapViewProps {\n  active?: boolean\n  presentation?: '2d' | '3d'")
+    source = once(source, 'export default function MapView({', "export default function MapView({\n  active = true,\n  presentation = '2d',")
+    source = once(source, '}: MapViewProps) {', '}: MapViewProps) {\n  const activeRef = useRef(active)\n  activeRef.current = active')
+    source = afterVariable(source, 'handleCloseRename', `\n\n  useEffect(() => {
+    if (active) return
+    finishTextEdit('commit')
+    setRouteDraftSource(null); setSelectedRouteUid(null); setBranchPickRouteUid(null)
+    setRouteEditorSection(null); setOpBubble(null); setRenameOp(null)
+  }, [active, finishTextEdit])`)
+    for (const name of ['cancelOutside', 'swallowClick', 'blockWheel', 'blockKeyboard']) {
+      const expression = new RegExp(`(const ${name} = \\([^\\n]+\\) => \\{)`)
+      if (!expression.test(source)) throw new Error(`Missing ${name}`)
+      source = source.replace(expression, '$1\n      if (!activeRef.current) return')
+    }
+    source = once(source, "const interactive = tool === 'pan' && !routeDrawing", "const interactive = active && tool === 'pan' && !routeDrawing")
+    source = once(source, '<KeyboardMapPan enabled={editing == null}', "<KeyboardMapPan enabled={active && presentation === '2d' && editing == null}")
+    source = once(source, '<TextEditMapLock active={editing != null}', '<TextEditMapLock active={active && editing != null}')
+    source = once(source, "<MapMeasureTool active={tool === 'measure'}", "<MapMeasureTool active={active && tool === 'measure'}")
+    source = once(source, '<SkillActionPlacement active={skillActionDraft != null', '<SkillActionPlacement active={active && skillActionDraft != null')
+    source = once(source, '        <TileLayer\n', "        {active && presentation === '2d' && <TileLayer\n")
+    source = once(source, '          tileSize={256}\n        />', '          tileSize={256}\n        />}')
+    return once(source, '        <LayerManager\n', '        <LayerManager\n          active={active}\n')
+  }
+  if (relative === 'src/components/LayerManager.tsx') {
+    source = once(source, 'interface LayerManagerProps {', 'interface LayerManagerProps {\n  active?: boolean')
+    source = once(source, 'export default function LayerManager({', 'export default function LayerManager({\n  active = true,')
+    source = once(source, '}: LayerManagerProps) {', '}: LayerManagerProps) {\n  const activeRef = useRef(active)\n  activeRef.current = active')
+    source = source.replaceAll('const onKeyDown = (event: KeyboardEvent) => {', 'const onKeyDown = (event: KeyboardEvent) => {\n      if (!activeRef.current) return')
+    source = source.replaceAll('const onKey = (ev: KeyboardEvent) => {', 'const onKey = (ev: KeyboardEvent) => {\n      if (!activeRef.current) return')
+    source = once(source, '      prevDeleteSelTick.current = deleteSelectedTick\n      deleteSelected()', '      prevDeleteSelTick.current = deleteSelectedTick\n      if (activeRef.current) deleteSelected()')
+    return afterVariable(source, 'clearSelection', `\n\n  useEffect(() => {
+    if (active) return
+    clearSelection(); clearEditSelectionRef.current(true); textEditSessionRef.current?.dispose()
+  }, [active, clearSelection])`)
+  }
+  return source
+}
+function files(directory, excluded = new Set()) {
+  if (!fs.existsSync(directory)) return []
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    if (excluded.has(entry.name)) return []
+    const absolute = path.join(directory, entry.name)
+    return entry.isDirectory() ? files(absolute, excluded) : [absolute]
+  })
+}
+
+// Prepare and validate every source edit before touching the destination.
+const sources = files(path.join(SOURCE, 'src')).map(file => {
+  const relative = path.relative(SOURCE, file).replaceAll('\\', '/')
+  const original = fs.readFileSync(file)
+  const integrated = relative.endsWith('.tsx') ? Buffer.from(adapt(relative, original.toString('utf8'))) : original
+  return { relative, original, integrated }
+})
+const records = []
+function copy(relative, original, integrated = original) {
+  if (relative === 'electron/main.cjs') integrated = Buffer.from(once(original.toString('utf8'), "url = 'http://127.0.0.1:5173'", "url = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174/'"))
+  const destination = path.join(ROOT, relative)
+  fs.mkdirSync(path.dirname(destination), { recursive: true })
+  if (!fs.existsSync(destination) || !fs.readFileSync(destination).equals(integrated)) fs.writeFileSync(destination, integrated)
+  records.push({ path: relative, sha256: digest(original), integratedSha256: digest(integrated), adapter: !original.equals(integrated), bytes: integrated.length })
+}
+for (const item of sources) copy(item.relative, item.original, item.integrated)
+for (const folder of ['public', 'electron', 'build', 'source']) {
+  for (const file of files(path.join(SOURCE, folder))) copy(path.relative(SOURCE, file).replaceAll('\\', '/'), fs.readFileSync(file))
+}
+for (const name of ['LICENSE', 'index.html', 'mode-config.html', 'tsconfig.json', 'capacitor.config.ts', 'electron-builder.yml']) {
+  const file = path.join(SOURCE, name)
+  if (fs.existsSync(file)) copy(name, fs.readFileSync(file))
+}
+for (const file of files(path.join(SOURCE, 'scripts'))) {
+  const relative = path.relative(SOURCE, file).replaceAll('\\', '/')
+  if (!fs.existsSync(path.join(ROOT, relative))) copy(relative, fs.readFileSync(file))
+}
+const nativeExcluded = new Set(['.gradle', '.idea', 'build', 'local.properties', 'node_modules', 'capacitor-cordova-android-plugins'])
+for (const file of files(path.join(SOURCE, 'android'), nativeExcluded)) {
+  if (/\.(?:jks|keystore)$/i.test(file)) continue
+  copy(path.relative(SOURCE, file).replaceAll('\\', '/'), fs.readFileSync(file))
+}
+const packageJson = JSON.parse(fs.readFileSync(path.join(SOURCE, 'package.json'), 'utf8'))
+const current = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+packageJson.description += '（含堑壕战 3D 视图）'
+packageJson.dependencies.three = current.dependencies.three
+packageJson.devDependencies['@types/three'] = current.devDependencies['@types/three']
+packageJson.scripts.test = current.scripts.test
+packageJson.scripts['sync:2d'] = 'node scripts/sync-2d-base.cjs'
+fs.writeFileSync(path.join(ROOT, 'package.json'), JSON.stringify(packageJson, null, 2) + '\n')
+fs.writeFileSync(path.join(ROOT, 'docs/2d-base-manifest.json'), JSON.stringify({ source: SOURCE, files: records, adapters: records.filter(item => item.adapter).map(item => item.path) }, null, 2) + '\n')
+console.log(`Synchronized ${sources.length} 2D source files and ${records.length - sources.length} assets/configuration files.`)
+console.log('Viewport adapter files:', records.filter(item => item.adapter).map(item => item.path).join(', '))

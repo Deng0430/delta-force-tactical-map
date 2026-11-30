@@ -1,0 +1,36 @@
+# Local Python environment and caches
+/.venv/
+__pycache__/
+*.py[cod]
+
+# Video material and generated reconstruction results
+/images/
+/video-review/
+/trial-*/
+/dense*/
+/preview/
+/preview-dense/
+/preview-mesh/
+/mesh-prototype-*/
+/preview-structure/
+/preview-architecture/
+/measured-frame-prototype-*/
+/architecture-prototype-*/
+/structure-analysis/
+/detail-survey-*/
+/expanded-reconstruction-*/
+/blender-scene-*/
+*.blend1
+/camera-mask.png
+/candidate-contact-sheet.jpg
+*.mp4
+*.log
+
+# Local Android package diagnostics; never publish third-party binaries or keys
+/resources/
+/android-static-analysis/
+
+# 3D tactical web application build outputs
+/node_modules/
+/dist/
+/.npm-cache/

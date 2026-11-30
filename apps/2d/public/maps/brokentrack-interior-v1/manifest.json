@@ -1,0 +1,254 @@
+{
+  "mapId": "brokentrack",
+  "source": "Android_ASTCClient 1.201.37117.67",
+  "registrationSource": "map_dg z3 bridge and roof landmarks",
+  "coordinateTransform": {
+    "sourceTileZoom": 3,
+    "sourceTileOriginPx": [
+      768.0,
+      512.0
+    ],
+    "worldXAtLatZeroMetres": 199.70140922543294,
+    "worldYAtLngZeroMetres": 89.8802968725463,
+    "metresPerMapUnit": 5.473587851886386,
+    "pivotWorldYX": [
+      940.0,
+      775.0
+    ],
+    "pivotTileCropXY": [
+      474.5045160599344,
+      328.8358193447824
+    ],
+    "imageRight": "Blender +Y",
+    "imageDown": "Blender +X",
+    "checks": {
+      "c1-roof-and-skylights": {
+        "gradientScore": 21.559162565577417,
+        "translationAtFixedScaleZ3Px": [
+          0.1264187382174128,
+          -0.10672349074837943
+        ],
+        "fitOmittingArea": [
+          1.461772322045283,
+          474.516893619081,
+          328.82129611328014
+        ]
+      },
+      "c2-roof": {
+        "gradientScore": 19.39328964448058,
+        "translationAtFixedScaleZ3Px": [
+          -1.0030755787519141e-05,
+          -0.027479601876285245
+        ],
+        "fitOmittingArea": [
+          1.4653257739863583,
+          475.0353106996506,
+          328.5237116360791
+        ]
+      },
+      "b-bridge": {
+        "gradientScore": 11.557997562358445,
+        "translationAtFixedScaleZ3Px": [
+          0.6089701157541171,
+          -2.2844076345339186
+        ],
+        "fitOmittingArea": [
+          1.4619429084342999,
+          474.5709804272602,
+          328.81649330993645
+        ]
+      }
+    }
+  },
+  "captureGeometryCheckedAgainst": "WindowsClient 1.101.37119.18.19 Derail_Breakthrough",
+  "bakedObjectiveLabels": false,
+  "bakedCaptureAreas": false,
+  "overlays": [
+    {
+      "id": "brokentrack-b-under-bridge",
+      "label": "B 桥下",
+      "url": "/maps/brokentrack-interior-v1/b-under-bridge.webp",
+      "bounds": [
+        [
+          -114.42194913501262,
+          169.56331536865565
+        ],
+        [
+          -99.80630722612662,
+          187.6501722309021
+        ]
+      ],
+      "sourcePreview": "b-under-bridge.png",
+      "sourceSha256": "9b83a397ab938182be5aa5b2f02a36e691e85be000df2df61efc1e0b26de83ad",
+      "assetSha256": "3a90a8601a0789039bdf273f97a0effdfd67ade3067e61eb01ed11aaacd573df",
+      "imageSize": [
+        1188,
+        960
+      ],
+      "worldBoundsBlenderMetres": [
+        746.0,
+        826.0,
+        1018.0,
+        1117.0
+      ],
+      "transparentBackgroundPixels": 166336,
+      "extraction": {
+        "script": "scripts/render-brokentrack-b-section.py",
+        "sourceSceneSha256": "383f887bd2f58a875b6ed3e88a4813d555b4a814e3f7042656aff23bf296a7f5",
+        "terrainSha256": "799e84c8554512c57241063b24f6bc4c24a0e5b8612ccba3158f5caba1fb855a",
+        "sourceCoverInstanceCount": 141,
+        "visibleCoverInstanceCount": 125,
+        "coverProjectedPixels": 25442,
+        "bridgeDeckRendered": false
+      }
+    },
+    {
+      "id": "brokentrack-c1-ground",
+      "label": "C1 底层",
+      "url": "/maps/brokentrack-interior-v1/c1-ground.webp",
+      "bounds": [
+        [
+          -119.90281485084488,
+          126.44717173744193
+        ],
+        [
+          -111.86421180095758,
+          139.2358584077172
+        ]
+      ],
+      "sourcePreview": "derail-c1-ground.png",
+      "sourceSha256": "aa00560e870fe5baac99f9823afab021903285621e2c545362f38c473aa2d1bb",
+      "assetSha256": "1f05e5d8860eaf8d9d62fe3b3eec88ddceca00b00c9fbde20a8009bffc982793",
+      "imageSize": [
+        840,
+        528
+      ],
+      "worldBoundsBlenderMetres": [
+        812.0,
+        856.0,
+        782.0,
+        852.0
+      ],
+      "transparentBackgroundPixels": 180916
+    },
+    {
+      "id": "brokentrack-c2-ground",
+      "label": "C2 底层及下沉通道",
+      "url": "/maps/brokentrack-interior-v1/c2-ground.webp",
+      "bounds": [
+        [
+          -101.63326246473737,
+          122.42787021249829
+        ],
+        [
+          -93.77735493871114,
+          131.0145598339688
+        ]
+      ],
+      "sourcePreview": "derail-c2-ground.png",
+      "sourceSha256": "5f7d723342ec76649188cbc9eb321a0db59a9fc2b5a38cf8806f5bc6980d9c36",
+      "assetSha256": "deb819d93ce7494ff8390a1fe8e67d5d50fab0a163c62c72b9f02a8b06d96dea",
+      "imageSize": [
+        564,
+        516
+      ],
+      "worldBoundsBlenderMetres": [
+        713.0,
+        756.0,
+        760.0,
+        807.0
+      ],
+      "transparentBackgroundPixels": 131657
+    },
+    {
+      "id": "brokentrack-c1-level2",
+      "label": "C1 二楼",
+      "url": "/maps/brokentrack-interior-v1/c1-level2.webp",
+      "bounds": [
+        [
+          -119.90281485084488,
+          126.44717173744193
+        ],
+        [
+          -111.86421180095758,
+          139.2358584077172
+        ]
+      ],
+      "defaultVisible": false,
+      "sourcePreview": "derail-c1-level2.png",
+      "sourceSha256": "3b928483174e6d9977f4176e7a60e6b54be5f4837c994dcb19cfa2e4a624e76f",
+      "assetSha256": "a843a50a42ab100941e080c8e23b190f5a0dd1ce57f7d6bc6dfeb5527b27e731",
+      "imageSize": [
+        840,
+        528
+      ],
+      "worldBoundsBlenderMetres": [
+        812.0,
+        856.0,
+        782.0,
+        852.0
+      ],
+      "transparentBackgroundPixels": 338553
+    },
+    {
+      "id": "brokentrack-c1-high-walkway",
+      "label": "C1 高位走廊",
+      "url": "/maps/brokentrack-interior-v1/c1-high-walkway.webp",
+      "bounds": [
+        [
+          -119.90281485084488,
+          126.44717173744193
+        ],
+        [
+          -111.86421180095758,
+          139.2358584077172
+        ]
+      ],
+      "defaultVisible": false,
+      "sourcePreview": "derail-c1-high-walkway.png",
+      "sourceSha256": "ba78b0eb9d98a6bba031aaddd5269b121210d0f20ae3745aed16ad41c3325e26",
+      "assetSha256": "698909acc37feceb3c490bfe341673e5d7762b93d58f72d6c96fb3aa7d7b2a2f",
+      "imageSize": [
+        840,
+        528
+      ],
+      "worldBoundsBlenderMetres": [
+        812.0,
+        856.0,
+        782.0,
+        852.0
+      ],
+      "transparentBackgroundPixels": 426249
+    },
+    {
+      "id": "brokentrack-c2-upper",
+      "label": "C2 上层",
+      "url": "/maps/brokentrack-interior-v1/c2-upper.webp",
+      "bounds": [
+        [
+          -101.63326246473737,
+          122.42787021249829
+        ],
+        [
+          -93.77735493871114,
+          131.0145598339688
+        ]
+      ],
+      "defaultVisible": false,
+      "sourcePreview": "derail-c2-upper.png",
+      "sourceSha256": "2a99999c93ccb3bc112fffc7d46a04a76d603397103bfe29de7a3c6caa7c116e",
+      "assetSha256": "c7e9a4e82cd8a967ef84c2068df27c1e8482a1997b8518971c0abdc88c34a32c",
+      "imageSize": [
+        564,
+        516
+      ],
+      "worldBoundsBlenderMetres": [
+        713.0,
+        756.0,
+        760.0,
+        807.0
+      ],
+      "transparentBackgroundPixels": 236368
+    }
+  ]
+}

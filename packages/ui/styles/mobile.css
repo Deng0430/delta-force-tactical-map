@@ -1,0 +1,2011 @@
+/* 移动端基础层：桌面布局保持默认，仅在触屏窄屏或 Android 外壳中启用。 */
+.mobile-layout {
+  --left-panel-width: 260px !important;
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  padding: 0;
+  background: var(--bg-0);
+}
+
+.mobile-layout .toolbar {
+  gap: 8px;
+  height: calc(var(--toolbar-height) + var(--safe-top));
+  padding-top: var(--safe-top);
+  padding-left: 0;
+  padding-right: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.mobile-layout .toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 顶部栏收起后不应保留移动端滚动层，否则会覆盖左右侧栏顶部的折叠按钮。 */
+.mobile-layout .toolbar.collapsed {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  pointer-events: none;
+  z-index: 1100;
+}
+.mobile-layout .toolbar.collapsed .toolbar-expand-btn {
+  pointer-events: auto;
+}
+.platform-android.mobile-layout .collapse-float {
+  z-index: 1300;
+}
+
+/* 干员信息面板在移动端固定在安全区域内，避免地图边缘坐标将其推出视口。 */
+.platform-android.mobile-layout .op-bubble {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: max(8px, var(--safe-bottom)) !important;
+  width: min(360px, calc(100vw - var(--safe-left) - var(--safe-right) - 16px)) !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 16px) !important;
+  transform: translateX(-50%) !important;
+  z-index: 1500;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.platform-android.mobile-layout .op-bubble-panel {
+  max-width: none;
+}
+
+.platform-android.mobile-layout .op-cascade-submenu,
+.platform-android.mobile-layout .op-cascade.open-left .op-cascade-submenu {
+  position: static;
+  width: auto;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 58px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.platform-android.mobile-layout .op-bubble button {
+  touch-action: manipulation;
+}
+
+.platform-android.mobile-layout .op-bubble-head {
+  min-height: 38px;
+}
+
+.platform-android.mobile-layout .op-bubble-back,
+.platform-android.mobile-layout .op-bubble-close {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+}
+
+.platform-android.mobile-layout .op-cascade-main .op-bubble-item,
+.platform-android.mobile-layout .op-cascade-status .op-bubble-item {
+  min-height: 42px;
+}
+
+.platform-android.mobile-layout .op-cascade-tactical-items {
+  padding: 4px;
+}
+
+.platform-android.mobile-layout .op-tactical-item-list {
+  gap: 5px;
+  padding: 0;
+}
+
+.platform-android.mobile-layout .op-tactical-item {
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 6px 8px;
+  min-height: 0;
+  padding: 6px;
+}
+
+.platform-android.mobile-layout .op-tactical-item > img {
+  width: 40px;
+  height: 40px;
+}
+
+.platform-android.mobile-layout .op-tactical-item.single-mode,
+.platform-android.mobile-layout .op-tactical-item.multi-mode > img,
+.platform-android.mobile-layout .op-tactical-item.multi-mode .op-tactical-item-info {
+  cursor: pointer;
+}
+
+.platform-android.mobile-layout .op-tactical-item-info b {
+  font-size: 12px;
+}
+
+.platform-android.mobile-layout .op-tactical-item-info small {
+  font-size: 10px;
+}
+
+.platform-android.mobile-layout .op-tactical-item-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.platform-android.mobile-layout .op-tactical-item-actions button {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.mobile-layout .toolbar .logo-area {
+  width: auto;
+  min-width: 120px;
+  padding-inline: 10px;
+}
+
+.mobile-layout .left-panel {
+  /* 面板底色铺到屏幕物理左边；只有内容通过 padding-left 避开挖孔安全区。 */
+  left: 0;
+  width: calc(var(--safe-left) + min(58vw, 260px)) !important;
+  padding-left: var(--safe-left);
+  min-width: 0;
+  max-width: none;
+  box-shadow: 8px 0 24px rgba(0, 0, 0, .45);
+}
+
+.mobile-layout .left-panel.collapsed {
+  width: 0 !important;
+  min-width: 0;
+  max-width: 0;
+  padding-left: 0;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.mobile-layout .left-panel .panel-body {
+  padding-bottom: calc(12px + var(--safe-bottom));
+}
+
+.mobile-layout .left-panel .panel-scroll-track {
+  right: 2px;
+  width: 4px;
+}
+
+.mobile-layout .point-panel {
+  right: var(--safe-right);
+  width: min(46vw, 200px);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, .45);
+}
+
+.mobile-layout .left-panel .panel-head,
+.mobile-layout .left-panel .panel-sec,
+.mobile-layout .left-panel .wargame-panel {
+  font-size: 11px;
+}
+
+.mobile-layout .left-panel .panel-head { padding: 7px 9px; }
+.mobile-layout .left-panel .panel-sec { padding-inline: 8px; }
+.mobile-layout .left-panel button,
+.mobile-layout .left-panel select,
+.mobile-layout .left-panel input { min-height: 28px; }
+
+.mobile-layout .point-panel .point-head { padding: 8px 9px; font-size: 12px; }
+.mobile-layout .point-panel .stage-steps { padding: 7px 8px; }
+
+.mobile-route-edit-action {
+  display: none !important;
+}
+
+.mobile-layout .mobile-route-edit-action {
+  display: inline-flex !important;
+}
+
+.mobile-layout .route-editor-hint {
+  display: none;
+}
+
+.mobile-layout .route-editor-panel {
+  top: 54px;
+  right: calc(var(--right-panel-w, 0px) + var(--safe-right) + 8px);
+  width: 218px;
+  max-height: calc(100dvh - 62px);
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  will-change: transform;
+}
+
+.mobile-layout .route-editor-head {
+  min-height: 28px;
+  padding: 0 2px 4px;
+  margin-bottom: 4px;
+  cursor: move;
+  touch-action: none;
+}
+
+.mobile-layout .route-editor-panel button,
+.mobile-layout .route-editor-panel select,
+.mobile-layout .route-editor-panel input {
+  min-height: 0;
+}
+
+.mobile-layout .route-editor-overview { padding: 4px; margin-bottom: 4px; }
+.mobile-layout .route-editor-summary { margin-top: 3px; }
+.mobile-layout .route-editor-name input { height: 24px; }
+.mobile-layout .route-editor-quick-controls select { height: 24px; }
+.mobile-layout .route-editor-fold > summary { min-height: 22px; }
+.mobile-layout .route-editor-actions { gap: 3px; }
+.mobile-layout .route-editor-actions button { padding: 3px 2px; }
+
+.mobile-layout .route-editor-trigger,
+.mobile-layout .route-style-trigger,
+.mobile-layout .route-branch-trigger,
+.mobile-layout .route-delete-trigger {
+  position: static;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--gold);
+  background: rgba(14, 17, 18, .97);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+  font-size: 12px;
+  touch-action: manipulation;
+}
+
+.mobile-layout .route-delete-trigger {
+  color: #ff7770;
+  border-color: #c94d48;
+}
+
+.mobile-layout .route-selection-hint {
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.mobile-layout .route-selection-actions button.active {
+  color: #0e1112;
+  background: var(--gold);
+}
+
+.mobile-layout .left-panel-resizer {
+  display: none;
+}
+
+.mobile-layout .toolbar button,
+.mobile-layout .toolbar select {
+  min-height: 34px;
+}
+
+.mobile-layout .leaflet-control-zoom a {
+  width: 38px;
+  height: 38px;
+  line-height: 38px;
+}
+
+/* 绘制期间由应用独占单指轨迹，防止 WebView 将手势交给页面滚动并触发 pointercancel。 */
+.platform-android .draw-cursor,
+.platform-android .draw-cursor .leaflet-map-pane {
+  touch-action: none !important;
+  overscroll-behavior: none;
+}
+
+/* 已有图形和编辑手柄由应用处理单指拖拽；即使当前是平移工具，也不能让 WebView
+   把这次手势转交给地图缩放/页面滚动，否则图形移动和曲线控制点都会收到 pointercancel。 */
+.platform-android .leaflet-draw-pane,
+.platform-android .leaflet-draw-pane .leaflet-interactive,
+.platform-android .leaflet-draw-pane .leaflet-marker-icon {
+  touch-action: none !important;
+}
+
+/* 原位文字编辑必须把触摸交给 WebView 的 contenteditable，才能点击/拖动插入光标。
+   地图事件由 LayerManager 在编辑节点上仅 stopPropagation，不取消默认行为。 */
+.platform-android .text-marker.text-marker-editing {
+  pointer-events: auto !important;
+  touch-action: auto !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -webkit-touch-callout: default;
+}
+
+/* 编辑会话中所有透明图形命中层暂停接收事件，避免相邻/重叠图形的扩大命中区
+   覆盖在 contenteditable 上；视觉图层保持不变，完成编辑后自动恢复。 */
+.platform-android .text-editing-active .draw-text-hit-wrap,
+.platform-android .text-editing-active .draw-hit-area {
+  pointer-events: none !important;
+}
+
+/* 小图形周围的多个编辑点不能让命中区彼此覆盖。视觉圆点保持原尺寸，
+   只有 Leaflet marker 外层缩小；触摸事件统一由外层接收。 */
+.platform-android .edit-handle-wrap .edit-handle-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--edit-handle-visual-size);
+  height: var(--edit-handle-visual-size);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.platform-android .edit-handle-wrap:hover .edit-handle-dot {
+  transform: translate(-50%, -50%);
+}
+
+.mobile-layout .edit-style-trigger,
+.mobile-layout .edit-delete-trigger {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 14px;
+  touch-action: manipulation;
+}
+
+.platform-android.mobile-layout .edit-lock-trigger,
+.platform-android.mobile-layout .edit-unlock-trigger {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mobile-layout .text-editor {
+  width: min(380px, calc(100% - 16px));
+}
+
+.mobile-layout .text-editor .btn {
+  flex: 0 0 auto;
+  min-height: 34px;
+}
+
+.mobile-layout .text-style-panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mobile-layout .text-style-panel .tsp-head {
+  position: sticky;
+  top: -10px;
+  z-index: 1;
+  margin: -10px -10px 8px;
+  padding: 9px 10px 7px;
+  background: rgba(14, 17, 18, 0.99);
+  border-bottom: 1px solid rgba(1, 255, 132, 0.22);
+  cursor: move;
+  touch-action: none;
+}
+
+/* 样式面板由 Portal 挂到 body，不能依赖 .mobile-layout 的后代选择器。 */
+body:has(.platform-android.mobile-layout) .text-style-panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body:has(.platform-android.mobile-layout) .text-style-panel .tsp-head {
+  position: sticky;
+  top: -10px;
+  z-index: 2;
+  margin: -10px -10px 8px;
+  padding: 9px 10px 7px;
+  background: rgba(14, 17, 18, 0.99);
+  border-bottom: 1px solid rgba(1, 255, 132, 0.22);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.mobile-layout .map-wrap .leaflet-top.leaflet-left {
+  left: calc(var(--left-panel-w, 0px) + var(--safe-left));
+}
+
+.mobile-layout .runtime-data-notice {
+  top: 8px;
+  width: min(330px, calc(100% - 16px));
+}
+
+.mobile-layout .runtime-data-notice-head {
+  min-height: 32px;
+  font-size: 10px;
+}
+
+.mobile-layout .runtime-data-notice-details {
+  max-height: min(42dvh, 260px);
+  overflow: auto;
+}
+
+.mobile-layout .map-region-error {
+  padding: 18px;
+}
+
+.mobile-layout.left-panel-closed .map-wrap .leaflet-top.leaflet-left {
+  left: 4px;
+}
+
+/* 图例左边缘紧贴展开后侧栏的右边缘；侧栏收起时回到左侧安全区。 */
+.mobile-layout .zone-legend {
+  left: calc(var(--safe-left) + var(--left-panel-w, 0px));
+}
+
+.mobile-layout.left-panel-closed .zone-legend {
+  left: 4px;
+}
+
+.mobile-layout .map-wrap .leaflet-right {
+  right: var(--safe-right);
+}
+
+.mobile-layout .collapse-float.left { left: 62px; }
+.mobile-layout .collapse-float.right { right: calc(var(--safe-right) + 12px); }
+
+.mobile-layout .mode-config-editor {
+  width: min(92vw, 360px);
+  max-height: calc(100dvh - 80px);
+}
+
+/* 模式配置器：地图始终保持全尺寸，左右侧栏只覆盖地图且可独立展开。 */
+.mobile-layout.mode-workbench {
+  --mode-mobile-left-width: clamp(168px, 26vw, 210px);
+  --mode-mobile-right-width: clamp(220px, 32vw, 280px);
+  height: 100dvh;
+  min-height: 100dvh;
+}
+
+.mobile-layout.mode-workbench .mode-workbench-map-wrap { min-height: 0; }
+.mobile-layout.mode-workbench .leaflet-top.leaflet-left { left: 4px; top: 6px; }
+/* mode-config-v2.css 在移动端样式之后加载，必须以 Android 工作台专属权重
+   覆盖其收起态 left: 48px，避免桌面侧栏占位规则重新推走缩放控件。 */
+.platform-android.mobile-layout.mode-workbench.left-palette-collapsed .leaflet-top.leaflet-left {
+  left: 4px;
+}
+.mobile-layout.mode-workbench .mode-workbench-resizer { display: none; }
+
+.mobile-layout.mode-workbench .mode-asset-palette,
+.mobile-layout.mode-workbench .mode-config-editor {
+  position: absolute;
+  z-index: 2100;
+  top: 0;
+  bottom: 0;
+  max-height: none;
+  overflow: hidden auto;
+  border: 1px solid var(--line-0);
+  border-radius: 3px;
+  background: rgba(13, 20, 23, .985);
+  box-shadow: 0 9px 28px rgba(0, 0, 0, .7);
+  overscroll-behavior: contain;
+}
+.mobile-layout.mode-workbench .mode-asset-palette {
+  left: 0;
+  right: auto;
+  width: calc(var(--safe-left) + var(--mode-mobile-left-width));
+  padding-left: var(--safe-left);
+}
+.mobile-layout.mode-workbench .mode-config-editor {
+  left: auto;
+  right: 0;
+  width: calc(var(--safe-right) + var(--mode-mobile-right-width));
+  padding-right: var(--safe-right);
+}
+.platform-android.mobile-layout.mode-workbench .mode-config-panel-float {
+  position: absolute;
+  z-index: 2200;
+  top: 6px;
+  display: inline-flex;
+}
+.platform-android.mobile-layout.mode-workbench .mode-config-panel-float.left {
+  /* 普通模式同款排布：38px 缩放键及其边框结束后保留约 6px 间距。 */
+  left: 62px !important;
+}
+.platform-android.mobile-layout.mode-workbench .mode-config-panel-float.right { right: 12px; }
+.platform-android.mobile-layout.mode-workbench.toolbar-collapsed .mode-config-panel-float { top: 6px; }
+.mobile-layout.mode-workbench .mode-asset-palette header {
+  min-height: 58px;
+  grid-template-columns: 30px minmax(0, 1fr) 34px;
+  grid-template-rows: minmax(18px, auto) minmax(14px, auto);
+  align-content: center;
+  gap: 2px 7px;
+  padding: 7px 8px;
+}
+.mobile-layout.mode-workbench .mode-asset-palette header > i {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  justify-self: center;
+  width: 26px;
+  color: var(--mc-accent);
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+}
+.mobile-layout.mode-workbench .mode-asset-palette header strong {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.mobile-layout.mode-workbench .mode-asset-palette header span {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  overflow: visible;
+  font-size: 9px;
+  line-height: 1.25;
+  white-space: normal;
+}
+.mobile-layout.mode-workbench .mode-asset-palette .mode-panel-collapse {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 34px;
+  height: 34px;
+  align-self: center;
+}
+.mobile-layout.mode-workbench .mode-asset-grid { grid-template-columns: minmax(0, 1fr); }
+.mobile-layout.mode-workbench .mode-asset-grid button { min-height: 50px; }
+.mobile-layout.mode-workbench .mode-config-editor button,
+.mobile-layout.mode-workbench .mode-config-editor input,
+.mobile-layout.mode-workbench .mode-config-editor select { min-height: 38px; }
+.mobile-layout.mode-workbench .mode-config-editor textarea { min-height: 56px; }
+.mobile-layout.mode-workbench .mode-config-editor-head-actions button,
+.mobile-layout.mode-workbench .mode-config-editor-head > button { min-height: 38px; }
+
+.mobile-layout.mode-workbench .mode-workbench-statusbar {
+  display: none;
+}
+.mobile-layout.mode-workbench .mode-workbench-statusbar > span:first-child { min-width: 0; }
+.mobile-layout.mode-workbench .mode-workbench-statusbar > span:nth-child(n + 2) { font-size: 8px; }
+
+.mode-mobile-sheet-backdrop {
+  position: fixed;
+  z-index: 4800;
+  inset: 0;
+  background: rgba(0, 0, 0, .28);
+}
+.mode-mobile-context-panel,
+.mode-mobile-more-panel {
+  position: fixed;
+  z-index: 4810;
+  top: calc(48px + var(--safe-top));
+  max-height: calc(100dvh - 56px - var(--safe-top) - var(--safe-bottom));
+  overflow: hidden auto;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  background: rgba(10, 15, 17, .99);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .78);
+  color: var(--tx-1);
+  overscroll-behavior: contain;
+}
+.mode-mobile-context-panel { left: max(6px, var(--safe-left)); width: min(440px, calc(100vw - var(--safe-left) - var(--safe-right) - 12px)); padding: 8px; }
+.mode-mobile-more-panel { right: max(6px, var(--safe-right)); width: min(390px, calc(100vw - var(--safe-left) - var(--safe-right) - 12px)); padding: 8px; }
+.mode-mobile-context-panel > header,
+.mode-mobile-more-panel > header { min-height: 34px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; padding-bottom: 6px; border-bottom: 1px solid var(--line-1); }
+.mode-mobile-context-panel > header button,
+.mode-mobile-more-panel > header button { width: 34px; height: 34px; border: 1px solid var(--line-0); background: var(--bg-btn); color: var(--tx-1); }
+.mode-mobile-context-panel > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mode-mobile-context-panel .map-select,
+.mode-mobile-context-panel .map-select-btn { width: 100%; min-width: 0; }
+.mode-mobile-context-panel .map-select-btn { height: 40px; justify-content: flex-start; }
+.mode-mobile-context-panel .map-select-value { margin-left: auto; }
+.mobile-layout.mode-workbench .map-select-menu {
+  position: fixed;
+  z-index: 5000;
+  min-width: 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+  max-height: calc(100dvh - 60px - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+}
+.mobile-layout.mode-workbench .map-select-item { min-width: 0; min-height: 40px; padding: 8px 10px; overflow: hidden; color: var(--tx-1); background: transparent; border: 1px solid transparent; font-size: 12px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.mode-mobile-more-title { display: block; margin: 9px 0 5px; color: var(--tx-4); font-size: 9px; letter-spacing: .08em; }
+.mode-mobile-more-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.mode-mobile-more-grid button { min-width: 0; min-height: 46px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; padding: 4px; border: 1px solid var(--line-0); background: var(--bg-btn); color: var(--tx-2); font-size: 9px; }
+.mode-mobile-more-grid button i { font-size: 13px; }
+.mode-mobile-more-grid button.active { border-color: var(--green); color: var(--green); background: rgba(1, 255, 132, .08); }
+.mode-mobile-more-grid button.primary { border-color: var(--green); color: var(--green); }
+.mode-mobile-more-grid button.danger { border-color: rgba(224, 69, 58, .55); color: #ff9e98; }
+.mode-mobile-more-grid button:disabled { opacity: .35; }
+
+.mode-mobile-map-actions,
+.mode-config-mobile-zone-actions {
+  position: fixed;
+  z-index: 2450;
+  left: 50%;
+  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 18px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  background: rgba(10, 15, 17, .97);
+  color: var(--tx-1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .65);
+  transform: translateX(-50%);
+}
+.mode-mobile-map-actions > span { padding: 0 6px; color: var(--gold); font-size: 9px; white-space: nowrap; }
+.mode-mobile-map-actions button,
+.mode-config-mobile-zone-actions button { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 9px; border: 1px solid var(--line-0); background: var(--bg-btn); color: var(--tx-1); font-size: 10px; white-space: nowrap; }
+.mode-mobile-map-actions button.primary,
+.mode-config-mobile-zone-actions button.active { border-color: var(--green); color: var(--green); background: rgba(1, 255, 132, .1); }
+.mode-mobile-map-actions button.danger,
+.mode-config-mobile-zone-actions button.danger { border-color: rgba(224, 69, 58, .55); color: #ff9e98; }
+.mode-mobile-map-actions button:disabled,
+.mode-config-mobile-zone-actions button:disabled { opacity: .35; }
+.platform-android.mode-workbench .mode-config-vertex-wrap { width: 44px !important; height: 44px !important; margin-left: -22px !important; margin-top: -22px !important; display: grid !important; place-items: center; }
+.platform-android.mode-workbench .mode-config-vertex-wrap .mode-config-vertex { width: 20px; height: 20px; display: grid; place-items: center; }
+.platform-android.mode-workbench .mode-config-vertex-wrap.active .mode-config-vertex { border-color: #fff; box-shadow: 0 0 0 3px rgba(244, 207, 103, .55); }
+.platform-android.mode-workbench .mode-config-spawn-wrap::before,
+.platform-android.mode-workbench .mode-config-objective-wrap::before,
+.platform-android.mode-workbench .mode-config-prop-wrap::before,
+.platform-android.mode-workbench .mode-vehicle-refresh-point-wrap::before {
+  position: absolute;
+  inset: -8px;
+  content: "";
+}
+.platform-android.mode-workbench .tactical-map.mode-config-touch-dragging { cursor: grabbing; user-select: none; }
+.mode-config-mobile-dialog input {
+  width: 100%;
+  min-height: 42px;
+  margin: 8px 0 4px;
+  padding: 0 10px;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  outline: 0;
+  background: rgba(7, 12, 14, .95);
+  color: #fff;
+  font-size: 14px;
+}
+
+/* 部署模式下由地图统一接收落点。模式配置器把对象放在多个自定义 Pane 中，
+   因此不能只匹配 Leaflet 默认 marker/overlay pane。 */
+.platform-android.mode-workbench .tactical-map.mode-config-tool-spawn .leaflet-pane .leaflet-interactive,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-objective .leaflet-pane .leaflet-interactive,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-prop .leaflet-pane .leaflet-interactive,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-vehicle-refresh .leaflet-pane .leaflet-interactive,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-zone .leaflet-pane .leaflet-interactive {
+  pointer-events: none !important;
+}
+.platform-android.mode-workbench .tactical-map.mode-config-tool-vehicle-refresh .mode-vehicle-refresh-point-wrap {
+  pointer-events: auto !important;
+}
+.platform-android.mode-workbench .tactical-map.mode-config-tool-spawn,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-objective,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-prop,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-vehicle-refresh,
+.platform-android.mode-workbench .tactical-map.mode-config-tool-zone { cursor: crosshair; }
+
+@media (max-height: 520px) {
+  .mobile-layout.mode-workbench { --mode-mobile-right-width: clamp(210px, 31vw, 264px); }
+  .mode-mobile-map-actions,
+  .mode-config-mobile-zone-actions { bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* 顶栏本身需要横向滚动，因此移动端下拉菜单改为固定浮层，避免被滚动容器裁切。 */
+.mobile-layout .toolbar .map-select-menu {
+  position: fixed;
+  top: calc(var(--toolbar-height) + var(--safe-top));
+  z-index: 5000;
+  width: max-content;
+  min-width: 136px;
+  max-width: min(72vw, 260px);
+  max-height: calc(100dvh - var(--toolbar-height) - 16px);
+  overflow-y: auto;
+}
+
+/* 普通地图选择列表最多显示约五项，其余在列表内滚动；vh 为旧 WebView 提供回退。 */
+.mobile-layout .toolbar .menu-map .map-select-menu {
+  max-height: 210px;
+  max-height: min(210px, 65vh);
+  max-height: min(210px, 65dvh);
+  overscroll-behavior-y: contain;
+}
+
+.mobile-layout .toolbar .menu-map .map-select-item {
+  flex-shrink: 0;
+}
+
+.mobile-layout .toolbar .map-select-item {
+  min-height: 38px;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+
+/* Android 已由原生层沉浸式全屏；键盘说明和网页全屏按钮在触控端没有意义。 */
+.platform-android .fullscreen-btn,
+.platform-android .shortcut-help {
+  display: none !important;
+}
+
+/* 触控端不依赖 hover：路线入口常驻，并扩大到推荐的可点击尺寸。 */
+.mobile-layout .tm-marker.expanded .tm-route,
+.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-route {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  font-size: 11px;
+}
+
+.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-rotate-control {
+  display: inline-flex;
+  right: -29px;
+  bottom: -42px;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--op-team);
+  border-radius: 50%;
+  background: rgba(8, 13, 15, .96);
+  color: var(--op-team);
+  font-size: 11px;
+  touch-action: none;
+}
+
+.mobile-layout .veh-marker.expanded .veh-route {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.mobile-layout .tm-marker .tm-route { right: -29px; top: 1px; }
+.mobile-layout .op-marker .op-route { right: -29px; top: -4px; }
+.mobile-layout .veh-marker .veh-route { right: -54px; top: -7px; }
+
+.tm-marker .tm-delete {
+  display: none;
+}
+
+.mobile-layout .tm-marker.expanded .tm-delete {
+  position: absolute;
+  left: -29px;
+  top: 1px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid rgba(224, 69, 58, .75);
+  border-radius: 50%;
+  color: #ff766c;
+  background: rgba(8, 13, 15, .96);
+}
+
+/* 地图兵棋内部的小按钮不继承普通表单的触控高度，防止圆形角标被撑成椭圆。 */
+.mobile-layout .tm-marker button,
+.mobile-layout .op-marker button,
+.mobile-layout .veh-marker button,
+.mobile-layout .building-unit button {
+  min-width: 0;
+  min-height: 0;
+}
+
+.mobile-layout .field-support-delete-control {
+  position: absolute;
+  left: 30px;
+  top: -10px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid rgba(255, 118, 108, .8);
+  border-radius: 50%;
+  background: rgba(35, 12, 16, .95);
+  color: #ff766c;
+  z-index: 3;
+  touch-action: manipulation;
+}
+
+.mobile-layout .operator-skill-mobile-actions-wrap {
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+
+.platform-android.mobile-layout .operator-skill-action-icon::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+.platform-android.mobile-layout .op-active-skill { left: 34px; top: -60px; }
+
+.mobile-layout .operator-skill-control-dragging .operator-skill-mobile-actions-wrap {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mobile-layout .operator-skill-mobile-actions {
+  display: flex;
+  gap: 3px;
+  width: max-content;
+  padding: 3px;
+  border: 1px solid rgba(1, 255, 132, .55);
+  background: rgba(8, 13, 15, .96);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+
+.mobile-layout .operator-skill-mobile-actions button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-1);
+  background: var(--bg-2);
+  color: var(--tx-0);
+  touch-action: manipulation;
+  pointer-events: auto;
+  border-radius: 4px;
+}
+
+.mobile-layout .operator-skill-mobile-actions button.danger {
+  border-color: rgba(255, 118, 108, .7);
+  color: #ff766c;
+}
+
+.mobile-layout .operator-skill-curve-handle {
+  width: 44px !important;
+  height: 44px !important;
+  margin-left: -22px !important;
+  margin-top: -22px !important;
+}
+
+.mobile-layout .operator-skill-curve-handle > span {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+}
+
+.mobile-layout .op-marker .op-team-letter,
+.mobile-layout .veh-marker .veh-team-letter,
+.mobile-layout .building-unit .building-team-letter {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+}
+
+/* 未选中时沿用共享核心的新位置；建筑保持基础样式中的原位置。
+   载具选中后的队伍按钮位置由下方 expanded 规则继续独立控制。 */
+.mobile-layout .op-marker:not(.expanded) .op-team-letter,
+.mobile-layout .veh-marker:not(.expanded) .veh-team-letter {
+  left: -9px;
+}
+
+.mobile-layout .veh-marker .veh-team-letter,
+.mobile-layout .building-unit .building-team-letter { pointer-events: none; }
+
+.mobile-layout .veh-marker.expanded .veh-team-letter,
+.mobile-layout .building-unit.expanded .building-team-letter {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  pointer-events: auto;
+  left: -54px;
+  bottom: -42px;
+  font-size: 13px;
+}
+
+.op-marker .op-delete {
+  display: none;
+}
+
+.mobile-layout .op-marker.expanded .op-delete {
+  position: absolute;
+  left: -29px;
+  top: -4px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid rgba(224, 69, 58, .75);
+  border-radius: 50%;
+  color: #ff766c;
+  background: rgba(8, 13, 15, .96);
+}
+
+.mobile-layout .veh-marker.expanded .veh-side,
+.mobile-layout .building-unit.expanded .building-side {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  left: -54px;
+  top: -43px;
+  font-size: 18px;
+}
+
+.mobile-layout .veh-marker.expanded .veh-side svg,
+.mobile-layout .building-unit.expanded .building-side svg { width: 22px; height: 22px; }
+
+.building-unit .building-route {
+  display: none;
+}
+
+.mobile-layout .building-unit.expanded .building-route {
+  position: absolute;
+  right: -54px;
+  top: -4px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--building-fill);
+  border-radius: 50%;
+  color: var(--building-fill);
+  background: rgba(8, 13, 15, .96);
+  font-size: 16px;
+}
+
+.mobile-layout .veh-rotate-control,
+.mobile-layout .veh-delete-control,
+.mobile-layout .building-rotate-control,
+.mobile-layout .building-delete-control {
+  display: none;
+  position: absolute;
+  z-index: 12;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  color: var(--tx-1);
+  background: rgba(8, 13, 15, .96);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, .5);
+  font-size: 18px;
+}
+
+.mobile-layout .veh-marker.expanded .veh-rotate-control,
+.mobile-layout .veh-marker.expanded .veh-delete-control,
+.mobile-layout .building-unit.expanded .building-rotate-control,
+.mobile-layout .building-unit.expanded .building-delete-control {
+  display: inline-flex;
+}
+
+.mobile-layout .veh-rotate-control { right: -54px; bottom: -61px; }
+.mobile-layout .veh-delete-control { left: -4px; bottom: -70px; }
+.mobile-layout .building-rotate-control { right: -54px; bottom: -64px; }
+.mobile-layout .building-delete-control { left: -3px; bottom: -72px; }
+
+.mobile-layout .unit-rotate-drag {
+  cursor: grab;
+  touch-action: none;
+  color: var(--accent);
+}
+
+.mobile-layout .veh-delete-control.danger,
+.mobile-layout .building-delete-control.danger {
+  color: #ff766c;
+  border-color: rgba(224, 69, 58, .55);
+}
+
+.mobile-layout .route-hit-area:focus,
+.mobile-layout .route-selected-line:focus { outline: none; }
+
+/* 选中兵棋采用统一的 44px 触控环；移动端所有入口只由 expanded 点击态显示。 */
+.mobile-layout .tm-marker.expanded .tm-route,
+.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-route,
+.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-fireline,
+.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-info,
+.mobile-layout .veh-marker.expanded .veh-route,
+.mobile-layout .tm-marker.expanded .tm-delete,
+.mobile-layout .op-marker.expanded .op-delete,
+.mobile-layout .veh-marker.expanded .veh-side,
+.mobile-layout .building-unit.expanded .building-side,
+.mobile-layout .veh-marker.expanded .veh-team-letter,
+.mobile-layout .building-unit.expanded .building-team-letter,
+.mobile-layout .veh-marker.expanded .veh-rotate-control,
+.mobile-layout .veh-marker.expanded .veh-delete-control,
+.mobile-layout .building-unit.expanded .building-rotate-control,
+.mobile-layout .building-unit.expanded .building-delete-control {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.mobile-layout .tm-marker .tm-route,
+.mobile-layout .op-marker .op-route,
+.mobile-layout .veh-marker .veh-route { right: -44px; top: -4px; }
+
+.mobile-layout .op-marker .op-fireline { right: -32px; top: -48px; left: auto; }
+.mobile-layout .op-marker .op-info { right: 8px; top: 46px; left: auto; }
+
+.mobile-layout .tm-marker.expanded .tm-delete,
+.mobile-layout .op-marker.expanded .op-delete { left: -44px; top: -4px; }
+
+.mobile-layout .op-marker.expanded .op-delete { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+
+.mobile-layout .veh-marker.expanded .veh-side,
+.mobile-layout .building-unit.expanded .building-side { left: -44px; top: -35px; }
+
+.mobile-layout .veh-marker.expanded .veh-team-letter,
+.mobile-layout .building-unit.expanded .building-team-letter { left: -44px; bottom: -36px; font-size: 12px; }
+
+.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-rotate-control {
+  right: -32px;
+  bottom: -48px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mobile-layout .op-marker:hover .op-fireline,
+.mobile-layout .op-marker:hover .op-info,
+.mobile-layout .op-marker:hover .op-route,
+.mobile-layout .op-marker:hover .op-action-fan {
+  display: none;
+}
+
+.mobile-layout .veh-rotate-control,
+.mobile-layout .building-rotate-control { right: -44px; bottom: -48px; }
+
+.mobile-layout .veh-delete-control,
+.mobile-layout .building-delete-control { left: 50%; bottom: -58px; transform: translateX(-50%); }
+
+.mobile-layout .veh-marker.expanded .veh-side svg,
+.mobile-layout .building-unit.expanded .building-side svg { width: 19px; height: 19px; }
+
+.mobile-layout .building-unit.expanded .building-route { display: none !important; }
+
+/* 名称栏在未选中时只展示，选中后才成为独立的大触控编辑入口。 */
+.mobile-layout .op-marker .op-code { pointer-events: none; }
+.mobile-layout .op-marker.expanded .op-code {
+  top: -56px;
+  min-width: 76px;
+  min-height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.mobile-layout .mobile-unit-dragging .tm-marker button,
+.mobile-layout .mobile-unit-dragging .op-marker button,
+.mobile-layout .mobile-unit-dragging .op-marker .op-code,
+.mobile-layout .mobile-unit-dragging .veh-marker button,
+.mobile-layout .mobile-unit-dragging .building-unit button {
+  display: none !important;
+}
+
+/* Android WebView 会在点按后保留 :hover。移动端兵棋菜单必须只服从 expanded，
+   否则一次点按会同时触发粘滞悬浮和点击状态，造成菜单开关表现不稳定。 */
+.platform-android.mobile-layout .op-marker:not(.expanded) .op-action-fan,
+.platform-android.mobile-layout .op-marker:not(.expanded) .op-route,
+.platform-android.mobile-layout .op-marker:not(.expanded) .op-fireline,
+.platform-android.mobile-layout .op-marker:not(.expanded) .op-info,
+.platform-android.mobile-layout .op-marker:not(.expanded) .op-delete,
+.platform-android.mobile-layout .op-marker:not(.expanded) .op-rotate-control,
+.platform-android.mobile-layout .veh-marker:not(.expanded) .veh-action-fan,
+.platform-android.mobile-layout .veh-marker:not(.expanded) .veh-side,
+.platform-android.mobile-layout .veh-marker:not(.expanded) .veh-route,
+.platform-android.mobile-layout .veh-marker:not(.expanded) .veh-fireline,
+.platform-android.mobile-layout .veh-marker:not(.expanded) .veh-rotate-control,
+.platform-android.mobile-layout .veh-marker:not(.expanded) .veh-delete-control,
+.platform-android.mobile-layout .building-unit:not(.expanded) .building-action-fan,
+.platform-android.mobile-layout .building-unit:not(.expanded) .building-side,
+.platform-android.mobile-layout .building-unit:not(.expanded) .building-route,
+.platform-android.mobile-layout .building-unit:not(.expanded) .building-fireline,
+.platform-android.mobile-layout .building-unit:not(.expanded) .building-rotate-control,
+.platform-android.mobile-layout .building-unit:not(.expanded) .building-delete-control,
+.platform-android.mobile-layout .tm-marker:not(.expanded) .tm-action-fan,
+.platform-android.mobile-layout .tm-marker:not(.expanded) .tm-route,
+.platform-android.mobile-layout .tm-marker:not(.expanded) .tm-fireline,
+.platform-android.mobile-layout .tm-marker:not(.expanded) .tm-delete {
+  display: none !important;
+}
+
+.platform-android.mobile-layout .op-action-fan,
+.platform-android.mobile-layout .veh-action-fan,
+.platform-android.mobile-layout .building-action-fan,
+.platform-android.mobile-layout .tm-action-fan {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.platform-android.mobile-layout .tm-marker:hover {
+  transform: none;
+}
+
+.mobile-layout .tm-marker:not(.expanded) .tm-route,
+.mobile-layout .tm-marker:not(.expanded) .tm-fireline,
+.mobile-layout .tm-marker:not(.expanded) .tm-rotate-control,
+.mobile-layout .tm-marker:not(.expanded) .tm-delete {
+  display: none !important;
+}
+
+.platform-android.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-route,
+.platform-android.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-fireline,
+.platform-android.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-info,
+.platform-android.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-delete,
+.platform-android.mobile-layout .op-marker.expanded:not(.connect):not(.dead) .op-rotate-control,
+.platform-android.mobile-layout .veh-marker.expanded .veh-side,
+.platform-android.mobile-layout .veh-marker.expanded .veh-team-letter,
+.platform-android.mobile-layout .veh-marker.expanded .veh-route,
+.platform-android.mobile-layout .veh-marker.expanded .veh-fireline,
+.platform-android.mobile-layout .veh-marker.expanded .veh-rotate-control,
+.platform-android.mobile-layout .veh-marker.expanded .veh-delete-control,
+.platform-android.mobile-layout .veh-marker.expanded .veh-refresh-origin,
+.platform-android.mobile-layout .building-unit.expanded .building-side,
+.platform-android.mobile-layout .building-unit.expanded .building-team-letter,
+.platform-android.mobile-layout .building-unit.expanded .building-route,
+.platform-android.mobile-layout .building-unit.expanded .building-fireline,
+.platform-android.mobile-layout .building-unit.expanded .building-rotate-control,
+.platform-android.mobile-layout .building-unit.expanded .building-delete-control,
+.platform-android.mobile-layout .tm-marker.expanded .tm-route,
+.platform-android.mobile-layout .tm-marker.expanded .tm-fireline,
+.platform-android.mobile-layout .tm-marker.expanded .tm-delete {
+  display: inline-flex !important;
+}
+
+.platform-android.mobile-layout .op-marker.expanded button,
+.platform-android.mobile-layout .veh-marker.expanded button,
+.platform-android.mobile-layout .building-unit.expanded button,
+.platform-android.mobile-layout .tm-marker.expanded button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+
+.platform-android.mobile-layout .op-fireline,
+.platform-android.mobile-layout .veh-fireline,
+.platform-android.mobile-layout .building-fireline,
+.platform-android.mobile-layout .tm-fireline {
+  touch-action: none !important;
+}
+
+.mobile-fireline-slider {
+  position: fixed;
+  z-index: 10020;
+  width: 180px;
+  height: 36px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid rgba(1, 255, 132, .72);
+  border-radius: 4px;
+  background: rgba(8, 13, 15, .96);
+  accent-color: var(--green);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .62);
+  touch-action: none;
+}
+
+.platform-android.mobile-layout .veh-fireline i,
+.platform-android.mobile-layout .building-fireline i,
+.platform-android.mobile-layout .tm-fireline i {
+  font-size: 20px !important;
+  line-height: 1;
+}
+
+.platform-android.mobile-layout .veh-marker:not(.expanded) .veh-team-letter,
+.platform-android.mobile-layout .building-unit:not(.expanded) .building-team-letter {
+  display: inline-flex !important;
+  left: -7px !important;
+  top: 21px !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  pointer-events: none;
+  font-size: 11px;
+  z-index: 8;
+}
+
+.platform-android.mobile-layout .veh-marker .veh-refresh-badge {
+  position: absolute;
+  z-index: 9;
+  top: -9px;
+  right: -9px;
+  display: inline-flex;
+  width: 19px;
+  height: 19px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(244, 207, 103, .86);
+  border-radius: 50%;
+  background: rgba(9, 14, 16, .96);
+  color: #f4cf67;
+  font-size: 8px;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 0 5px rgba(244, 207, 103, .42);
+}
+
+.platform-android.mobile-layout .building-unit.expanded .building-route {
+  display: inline-flex !important;
+}
+
+/* Android 圆周操作栏：按钮中心围绕棋子中心等角度分布，不使用 PC 扇形底图。 */
+.platform-android.mobile-layout .op-marker.expanded .op-delete {
+  left: -66px !important;
+  top: -43px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .op-marker.expanded .op-fireline {
+  left: 44px !important;
+  top: -43px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .op-marker.expanded .op-route {
+  left: 44px !important;
+  top: 21px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .op-marker.expanded .op-info {
+  left: -11px !important;
+  top: 53px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .op-marker.expanded .op-rotate-control {
+  left: -66px !important;
+  top: 21px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.platform-android.mobile-layout .op-marker.expanded .op-code {
+  top: -66px !important;
+  width: 62px;
+  min-width: 62px;
+  max-width: 62px;
+  min-height: 28px;
+  padding: 0 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 14;
+}
+
+.platform-android.mobile-layout .veh-marker.expanded .veh-side,
+.platform-android.mobile-layout .building-unit.expanded .building-side {
+  left: -7px !important;
+  top: -67px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .veh-marker.expanded .veh-fireline,
+.platform-android.mobile-layout .building-unit.expanded .building-fireline {
+  left: 45px !important;
+  top: -37px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .veh-marker.expanded .veh-route,
+.platform-android.mobile-layout .building-unit.expanded .building-route {
+  left: 45px !important;
+  top: 23px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .veh-marker.expanded .veh-delete-control,
+.platform-android.mobile-layout .building-unit.expanded .building-delete-control {
+  left: -7px !important;
+  top: 53px !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+}
+.platform-android.mobile-layout .veh-marker.expanded .veh-rotate-control,
+.platform-android.mobile-layout .building-unit.expanded .building-rotate-control {
+  left: -59px !important;
+  top: 23px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .veh-marker.expanded .veh-team-letter,
+.platform-android.mobile-layout .building-unit.expanded .building-team-letter {
+  left: -59px !important;
+  top: -37px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+/* 刷新载具共有七个入口，按 360/7 等角度排列；普通载具继续使用六按钮圆环。 */
+.platform-android.mobile-layout .veh-marker.refresh-origin.expanded .veh-side {
+  left: -7px !important;
+  top: -67px !important;
+}
+.platform-android.mobile-layout .veh-marker.refresh-origin.expanded .veh-fireline {
+  left: 40px !important;
+  top: -44px !important;
+}
+.platform-android.mobile-layout .veh-marker.refresh-origin.expanded .veh-route {
+  left: 52px !important;
+  top: 6px !important;
+}
+.platform-android.mobile-layout .veh-marker.refresh-origin.expanded .veh-delete-control {
+  left: 19px !important;
+  top: 47px !important;
+  transform: none !important;
+}
+.platform-android.mobile-layout .veh-marker.refresh-origin.expanded .veh-rotate-control {
+  left: -33px !important;
+  top: 47px !important;
+}
+.platform-android.mobile-layout .veh-marker.refresh-origin.expanded .veh-team-letter {
+  left: -66px !important;
+  top: 6px !important;
+}
+.platform-android.mobile-layout .veh-marker.refresh-origin.expanded .veh-refresh-origin {
+  display: inline-flex !important;
+  left: -54px !important;
+  top: -44px !important;
+  right: auto !important;
+  bottom: auto !important;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  z-index: 12;
+}
+
+/* 建筑图标为 38px，圆心比 30px 载具多 4px；单独校正，避免操作环偏向左上。 */
+.platform-android.mobile-layout .building-unit.expanded .building-side {
+  left: -3px !important;
+  top: -63px !important;
+}
+.platform-android.mobile-layout .building-unit.expanded .building-fireline {
+  left: 49px !important;
+  top: -33px !important;
+}
+.platform-android.mobile-layout .building-unit.expanded .building-route {
+  left: 49px !important;
+  top: 27px !important;
+}
+.platform-android.mobile-layout .building-unit.expanded .building-delete-control {
+  left: -3px !important;
+  top: 57px !important;
+}
+.platform-android.mobile-layout .building-unit.expanded .building-rotate-control {
+  left: -55px !important;
+  top: 27px !important;
+}
+.platform-android.mobile-layout .building-unit.expanded .building-team-letter {
+  left: -55px !important;
+  top: -33px !important;
+}
+
+.platform-android.mobile-layout .tm-marker.expanded .tm-fireline {
+  left: -7px !important;
+  top: -63px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .tm-marker.expanded .tm-route {
+  left: 45px !important;
+  top: -7px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+.platform-android.mobile-layout .tm-marker.expanded .tm-rotate-control {
+  display: inline-flex !important;
+  position: absolute;
+  left: -59px !important;
+  top: -7px !important;
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--tm-team);
+  border-radius: 50%;
+  background: rgba(8, 13, 15, .96);
+  color: var(--tm-team);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .52);
+  font-size: 16px;
+  line-height: 1;
+  z-index: 12;
+  touch-action: none;
+  pointer-events: auto !important;
+}
+
+.platform-android.mobile-layout .tm-marker.expanded .tm-route,
+.platform-android.mobile-layout .tm-marker.expanded .tm-fireline,
+.platform-android.mobile-layout .tm-marker.expanded .tm-delete {
+  pointer-events: auto !important;
+}
+
+/* 队标本体必须保持 Leaflet 命中，控制环只在展开后接管各自按钮区域。 */
+.platform-android.mobile-layout .tm-marker {
+  pointer-events: auto !important;
+}
+.platform-android.mobile-layout .tm-marker.expanded .tm-delete {
+  left: -7px !important;
+  top: 45px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.route-mobile-actions {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, var(--safe-bottom));
+  z-index: 4800;
+  display: none;
+  gap: 8px;
+  transform: translateX(-50%);
+  padding: 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: rgba(8, 13, 15, .96);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .58);
+}
+
+.mobile-layout .route-mobile-actions {
+  display: flex;
+}
+
+.route-mobile-actions button {
+  min-width: 76px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  color: var(--tx-1);
+  background: var(--bg-btn);
+  font-weight: 700;
+}
+
+.route-mobile-actions button.primary {
+  color: #06110c;
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.route-mobile-actions button.danger { color: #ff766c; }
+.route-mobile-actions button:disabled { opacity: .4; }
+
+.mobile-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .62);
+}
+
+.mobile-confirm-dialog {
+  width: min(360px, calc(100vw - 40px));
+  padding: 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  color: #fff;
+  background: #0b1114;
+  box-shadow: 0 14px 42px rgba(0, 0, 0, .65);
+}
+
+.mobile-confirm-dialog h2 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 18px;
+}
+
+.mobile-confirm-dialog p {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.mobile-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.mobile-confirm-actions button {
+  min-width: 82px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  color: #fff;
+  background: #182126;
+  font-weight: 700;
+}
+
+.mobile-confirm-actions button.danger {
+  border-color: #d74d48;
+  color: #fff;
+  background: #a92f2b;
+}
+
+@media (max-width: 900px) and (pointer: coarse) {
+  .mobile-layout .toolbar .logo-mark-img,
+  .mobile-layout .mode-workbench-toolbar > img {
+    max-width: 110px;
+  }
+}
+
+/* 移动端顶部栏：固定两端操作区，仅让中间绘制工具横向滚动。
+   这样战术板始终留在圆角屏安全区内，绘制工具也能获得剩余的全部宽度。 */
+.mobile-layout .toolbar {
+  --toolbar-height: 48px;
+  --tb-height: 48px;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 4px;
+  padding: var(--safe-top) calc(var(--safe-right) + 6px) 0 0;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+
+.mobile-layout .toolbar .logo-area {
+  width: clamp(84px, 22vw, 190px);
+  min-width: clamp(84px, 22vw, 190px);
+  height: 100%;
+  padding: 0 5px;
+  gap: 0;
+}
+
+.mobile-layout .toolbar .logo-mark-img {
+  width: calc(100% - 6px);
+  height: 44px;
+  max-width: 184px;
+  object-fit: contain;
+}
+
+.mobile-layout .toolbar > .topbar-select {
+  max-width: 94px;
+}
+
+.mobile-layout .toolbar .map-select-btn {
+  min-height: 38px;
+  height: 38px;
+  max-width: 94px;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+.mobile-layout .toolbar .map-select-btn .map-select-label {
+  display: none;
+}
+
+.mobile-layout .toolbar .map-select-btn .map-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-layout .toolbar-draw {
+  flex: 0 1 42vw;
+  width: 42vw;
+  min-width: 80px;
+  max-width: 420px;
+  height: 42px;
+  padding: 2px 3px;
+}
+
+.mobile-layout .toolbar-draw-scroll {
+  gap: 2px;
+  scrollbar-width: none;
+}
+
+.mobile-layout .toolbar-draw-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-layout .toolbar-draw .draw-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  font-size: 14px;
+}
+
+.mobile-layout .toolbar-draw-divider {
+  margin-inline: 1px;
+}
+
+.mobile-layout .toolbar .mode-area {
+  flex: 0 0 auto;
+  gap: 3px;
+  margin-left: 0;
+}
+
+.mobile-layout .toolbar .mode-area .map-select-btn {
+  max-width: 72px;
+}
+
+/* “游戏数据”表示所查看的游戏版本，并非应用运行平台；移动端保留完整语义标签。 */
+.mobile-layout .toolbar .mode-area .menu-device .map-select-btn {
+  width: 108px;
+  max-width: 108px;
+  justify-content: center;
+}
+
+.mobile-layout .toolbar .mode-area .menu-device .map-select-label {
+  display: inline;
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+
+.mobile-layout .toolbar .mode-area .menu-device .map-select-value {
+  flex: 0 1 auto;
+  font-size: 10px;
+}
+
+.mobile-layout .toolbar .mode-btn,
+.mobile-layout .toolbar .tactical-btn {
+  min-height: 38px;
+  height: 38px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+.mobile-layout .toolbar .mode-group {
+  gap: 0;
+}
+
+.mobile-layout .toolbar .mode-view-long,
+.mobile-layout .toolbar .tactical-label-short {
+  display: none;
+}
+
+.mobile-layout .toolbar .mode-view-short,
+.mobile-layout .toolbar .tactical-label-long {
+  display: inline;
+}
+
+.mobile-layout .toolbar .tactical-btn {
+  min-width: 52px;
+  padding-inline: 8px;
+}
+
+.platform-android.mobile-layout .wg-controls select,
+.platform-android.mobile-layout .wg-round-btn {
+  min-height: 36px;
+  height: 36px;
+}
+
+.platform-android.mobile-layout .wg-round-btn {
+  width: 36px;
+  min-width: 36px;
+}
+
+.platform-android.mobile-layout .wg-notes-dock:not(.expanded):not(.collapsed) {
+  right: max(8px, var(--safe-right));
+  bottom: max(8px, var(--safe-bottom));
+  width: 360px !important;
+  max-width: calc(100vw - 16px) !important;
+  max-height: 36dvh !important;
+}
+
+body:has(.platform-android.mobile-layout) .wg-notes-dock:not(.expanded):not(.collapsed) {
+  right: 8px;
+  bottom: 8px;
+  width: 360px !important;
+  max-width: calc(100vw - 16px) !important;
+  max-height: 36dvh !important;
+}
+
+/* 地图点位：视觉尺寸与触控热区分离。Leaflet 外层保持 44px 命中范围，
+   仅缩小内部图案，避免横屏地图被大图标遮挡。 */
+.platform-android.mobile-layout .cap-marker-wrap,
+.platform-android.mobile-layout .spawn-marker-wrap,
+.platform-android.mobile-layout .prop-marker-wrap,
+.platform-android.mobile-layout .vehicle-refresh-marker-wrap {
+  display: grid !important;
+  place-items: center;
+  overflow: visible !important;
+  touch-action: manipulation;
+}
+
+.platform-android.mobile-layout .cap-marker img,
+.platform-android.mobile-layout .spawn-marker img {
+  width: 27px;
+  height: 27px;
+  transform: scale(var(--mobile-map-marker-scale, .9));
+  transform-origin: center;
+}
+
+.platform-android.mobile-layout .cap-progress-frame {
+  inset: 4px;
+  width: 36px;
+  height: 36px;
+  transform: scale(var(--mobile-map-marker-scale, .9));
+  transform-origin: center;
+}
+
+/* coarse 指针可能留下 sticky :hover；移动端不因此放大点位。 */
+.platform-android.mobile-layout .cap-marker:hover,
+.platform-android.mobile-layout .spawn-marker:hover {
+  transform: none;
+}
+
+.platform-android.mobile-layout .cap-marker.selected {
+  transform: scale(1.06);
+}
+
+.platform-android.mobile-layout .cap-marker .cap-tag,
+.platform-android.mobile-layout .spawn-marker .spawn-tag {
+  font-size: 10px;
+  padding-inline: 4px;
+}
+
+.platform-android.mobile-layout .cap-marker .cap-tag {
+  bottom: -14px;
+}
+
+.platform-android.mobile-layout .spawn-marker .spawn-tag {
+  bottom: -11px;
+}
+
+/* 载具部署副入口的外层是 44px 透明热区，边框与方向盘只是较小视觉内容。 */
+.platform-android.mobile-layout .spawn-marker.vehicle-deploy::before {
+  /* 42px 框 / 27px 图标，比例与 PC 的 50px / 32px 基本一致。 */
+  inset: 1px;
+  border-width: 2px;
+  transform: scale(var(--mobile-map-marker-scale, .9));
+}
+
+.platform-android.mobile-layout .spawn-marker .spawn-vehicle-link {
+  top: 0;
+  left: var(--mobile-spawn-link-left, 49.14px);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+}
+
+.platform-android.mobile-layout .spawn-marker .spawn-vehicle-link::before {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border: 2px solid currentColor;
+  background: rgba(7, 18, 18, .12);
+  content: "";
+  transform: scale(var(--mobile-map-marker-scale, .9));
+}
+
+.platform-android.mobile-layout .spawn-marker .spawn-vehicle-link > i {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  transform: scale(var(--mobile-map-marker-scale, .9));
+}
+
+.platform-android.mobile-layout .spawn-marker.vehicle-deploy::after {
+  left: var(--mobile-spawn-connector-left, 40.9px);
+  width: var(--mobile-spawn-connector-width, 15.876px);
+  border-top-width: 2px;
+}
+
+.platform-android.mobile-layout .spawn-marker.vehicle-deploy .spawn-tag {
+  bottom: -17px;
+}
+
+/* 道具原始 size 仅作为视觉基准；Android 外层在组件中固定为 44px。 */
+.platform-android.mobile-layout .prop-marker {
+  width: calc(var(--prop-visual-size, 26px) * .78);
+  height: calc(var(--prop-visual-size, 26px) * .78);
+  flex: none;
+  transform: scale(var(--mobile-map-marker-scale, .9));
+}
+
+.platform-android.mobile-layout .vehicle-refresh-marker {
+  width: 30px;
+  height: 30px;
+  border-width: 2px;
+  transform: scale(var(--mobile-map-marker-scale, .9));
+}
+
+/* Android 左侧栏专属视觉比例控制；滑条触控被 UI 层消费，不传给地图。 */
+.mobile-marker-scale-control { display: none; }
+.platform-android.mobile-layout .mobile-marker-scale-control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 4px 2px;
+  padding: 8px;
+  border: 1px solid var(--line-1);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .025);
+  touch-action: none;
+}
+.platform-android.mobile-layout .mobile-marker-scale-head,
+.platform-android.mobile-layout .mobile-marker-scale-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.platform-android.mobile-layout .mobile-marker-scale-head {
+  justify-content: space-between;
+  color: var(--tx-2);
+  font-size: 11px;
+}
+.platform-android.mobile-layout .mobile-marker-scale-head output {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.platform-android.mobile-layout .mobile-marker-scale-row input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.platform-android.mobile-layout .mobile-marker-scale-row button {
+  min-width: 46px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line-1);
+  border-radius: 2px;
+  background: var(--bg-btn);
+  color: var(--tx-2);
+  font-size: 10px;
+  touch-action: manipulation;
+}
+.platform-android.mobile-layout .mobile-marker-scale-control small {
+  color: var(--tx-4);
+  font-size: 9px;
+}
+
+/* 地图分层新增文字注释开关：扩大整行触控区，并让两类子项缩进一致。 */
+.platform-android.mobile-layout .left-panel .layer-list .layer-item {
+  min-height: 36px;
+  box-sizing: border-box;
+  padding-block: 6px;
+  font-size: 11px;
+  touch-action: manipulation;
+}
+.platform-android.mobile-layout .left-panel .layer-list .cb-box {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+.platform-android.mobile-layout .left-panel .layer-list .layer-item.indent {
+  padding-left: 30px;
+  font-size: 11px;
+}
+.platform-android.mobile-layout .left-panel .point-type-list {
+  margin-left: 12px;
+  padding-left: 12px;
+}
+.platform-android.mobile-layout .left-panel .point-type-list .layer-item {
+  min-height: 36px;
+  padding-left: 6px;
+  font-size: 11px;
+}
+
+.platform-android.mobile-layout .vehicle-refresh-marker img {
+  width: 20px;
+  height: 20px;
+}
+
+.platform-android.mobile-layout .vehicle-refresh-marker .refresh-symbol {
+  right: -5px;
+  bottom: -5px;
+  width: 14px;
+  height: 14px;
+}
+
+.platform-android.mobile-layout .wg-notes-dock > header {
+  min-height: 40px;
+  height: 40px;
+}
+
+.platform-android.mobile-layout .wg-notes-dock > header button,
+.platform-android.mobile-layout .wg-notes-tabs button {
+  min-height: 36px;
+}
+
+.platform-android.mobile-layout .wg-notes-dock > header button {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+}
+
+.platform-android.mobile-layout .wg-notes-tabs {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.platform-android.mobile-layout .wg-notes-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 760px) and (pointer: coarse) {
+  .mobile-layout .toolbar .logo-area {
+    width: clamp(76px, 20vw, 150px);
+    min-width: clamp(76px, 20vw, 150px);
+    padding-inline: 3px;
+  }
+
+  .mobile-layout .toolbar .logo-mark-img {
+    width: calc(100% - 4px);
+    height: 37px;
+    max-width: 174px;
+  }
+
+  .mobile-layout .toolbar > .topbar-select {
+    max-width: 78px;
+  }
+
+  .mobile-layout .toolbar .map-select-btn {
+    max-width: 78px;
+    padding-inline: 5px;
+  }
+
+  .mobile-layout .toolbar .mode-area .map-select-btn {
+    max-width: 62px;
+  }
+
+  .mobile-layout .toolbar .mode-area .menu-device .map-select-btn {
+    width: 100px;
+    max-width: 100px;
+  }
+}

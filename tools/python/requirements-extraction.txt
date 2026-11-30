@@ -1,0 +1,12 @@
+# CPython 3.13, isolated tooling environment. Blender bpy/mathutils use Blender's Python.
+numpy==2.2.6
+scipy==1.16.3
+numba==0.62.1
+pillow==12.0.0
+matplotlib==3.10.6
+shapely==2.1.2
+opencv-python-headless==4.12.0.88
+capstone==5.0.9
+texture2ddecoder==1.0.6
+# Retain the original environment's video/model reconstruction capability.
+pycolmap==4.2.1

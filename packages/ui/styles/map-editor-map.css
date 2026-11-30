@@ -1,0 +1,54 @@
+.mode-workbench .mode-editor-map-controls {
+  display: flex;
+  max-width: min(14rem, 35vw);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.mode-workbench .mode-editor-map-controls button {
+  display: inline-flex;
+  min-height: 30px;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border: 1px solid var(--line-0);
+  background: var(--bg-btn);
+  color: var(--tx-1);
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.mode-workbench .mode-editor-map-controls button:hover:not(:disabled),
+.mode-workbench .mode-editor-map-controls button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.mode-workbench .mode-editor-map-controls button:disabled { opacity: .55; cursor: not-allowed; }
+.mode-workbench .mode-editor-map-controls small {
+  padding: 4px 6px;
+  border: 1px solid var(--line-0);
+  background: var(--bg-1);
+  color: var(--tx-1);
+  font: 11px/1.4 system-ui, 'Microsoft YaHei', sans-serif;
+}
+.mode-workbench .leaflet-top.leaflet-right { right: var(--metric-scale-right, 0px); }
+.mode-workbench .leaflet-control.map-measure-control {
+  max-width: min(270px, calc(100vw - var(--metric-scale-right, 0px) - 70px));
+}
+/* Keep Leaflet event targets registered and change hit testing with the live tool.
+   Regions and other markers must not absorb placement/measurement clicks. */
+.mode-workbench .mode-config-editing :is(.mode-config-pane, .mode-config-markers-pane, .mode-config-selected-zone-pane, .mode-config-controls-pane) .leaflet-interactive {
+  pointer-events: none !important;
+}
+.mode-workbench .mode-config-editing.mode-config-tool-select:not(.map-measure-active) :is(.mode-config-pane, .mode-config-markers-pane, .mode-config-selected-zone-pane, .mode-config-controls-pane) .leaflet-interactive,
+.mode-workbench .mode-config-editing.mode-config-tool-zone:not(.map-measure-active) .mode-config-controls-pane .mode-config-vertex-wrap.leaflet-interactive,
+.mode-workbench .mode-config-editing.mode-config-tool-vehicle-refresh:not(.map-measure-active) .mode-config-markers-pane .mode-vehicle-refresh-point-wrap.leaflet-interactive {
+  pointer-events: auto !important;
+}
+.mode-workbench[data-spawn-annotations="false"] .mode-config-spawn-name,
+.mode-workbench[data-spawn-annotations="false"] .mode-config-spawn-meta,
+.mode-workbench[data-point-annotations="false"] .mode-config-objective-wrap .cap-tag { display: none; }
+@media (pointer: coarse) {
+  .mode-workbench .mode-editor-map-controls button { min-height: 40px; }
+}

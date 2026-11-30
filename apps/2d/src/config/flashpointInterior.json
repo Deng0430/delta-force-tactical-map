@@ -1,0 +1,78 @@
+[
+  {
+    "id": "flashpoint-a-hotel",
+    "label": "A 酒店一楼",
+    "url": "/maps/flashpoint-interior-v1/a-hotel.webp",
+    "bounds": [
+      [
+        -157.80758906718893,
+        75.04984293921693
+      ],
+      [
+        -149.02915740381422,
+        88.08448389392481
+      ]
+    ]
+  },
+  {
+    "id": "flashpoint-b2",
+    "label": "B2 海墙底层",
+    "url": "/maps/flashpoint-interior-v1/b2.webp",
+    "bounds": [
+      [
+        -147.40774434044923,
+        119.04333957255074
+      ],
+      [
+        -118.93167741510099,
+        133.34470948301254
+      ]
+    ]
+  },
+  {
+    "id": "flashpoint-c1",
+    "label": "C1 监视区（大事件前）",
+    "url": "/maps/flashpoint-interior-v1/c1.webp",
+    "bounds": [
+      [
+        -128.07746047564433,
+        163.97421563314242
+      ],
+      [
+        -114.58679709686503,
+        177.64222106572728
+      ]
+    ]
+  },
+  {
+    "id": "flashpoint-c2",
+    "label": "C2 气象研究室",
+    "url": "/maps/flashpoint-interior-v1/c2.webp",
+    "bounds": [
+      [
+        -112.86404571703969,
+        153.9290550140138
+      ],
+      [
+        -94.04045343453637,
+        173.28467345793376
+      ]
+    ]
+  },
+  {
+    "id": "flashpoint-c12-level2",
+    "label": "C1–C2 二楼连廊（完整桥面）",
+    "url": "/maps/flashpoint-interior-v1/c12-level2.webp",
+    "bounds": [
+      [
+        -122.57563437781975,
+        161.49142687986475
+      ],
+      [
+        -107.52689438346313,
+        174.83430521380606
+      ]
+    ],
+    "defaultVisible": false
+  }
+]

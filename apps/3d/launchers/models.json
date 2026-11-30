@@ -1,0 +1,19 @@
+{
+  "blender": "D:\\blender-5.3.0-candidate+v53.f78a5e153839-windows.amd64-release\\blender.exe",
+  "prompt": "请选择地图 [1-9]，输入编号后按 Enter",
+  "pausePrompt": "按 Enter 关闭",
+  "invalidSelection": "请选择 1-9 中的一个选项。",
+  "missingScene": "模型文件不存在：",
+  "missingBlender": "未找到 Blender：",
+  "models": [
+    { "id": "1", "label": "烬区 - 推定贴图版", "file": "resources/exports-cracked-source-materials/cracked-rock-texture-preview.blend" },
+    { "id": "2", "label": "断轨 - 推定贴图版", "file": "resources/maps/derail/exports-detailed/derail-detailed-inferred-preview.blend" },
+    { "id": "3", "label": "断层 - 推定贴图版", "file": "resources/maps/fault/exports-detailed/fault-detailed-inferred-preview.blend" },
+    { "id": "4", "label": "克劳狄斗兽场 - 推定贴图版", "file": "resources/maps/colosseum/exports-detailed/colosseum-detailed-inferred-preview.blend" },
+    { "id": "5", "label": "堑壕战 - PC 轻量贴图版", "file": "resources/pc-1.101.37119.18/maps/trench/exports/trench-pc-textured.blend" },
+    { "id": "6", "label": "天际港 - PC 轻量贴图版", "file": "resources/pc-1.101.37119.18/maps/skyline/exports/skyline-pc-textured.blend" },
+    { "id": "7", "label": "攀升 - PC 轻量贴图版", "file": "resources/pc-1.101.37119.18/maps/ascension/exports/ascension-pc-textured.blend" },
+    { "id": "8", "label": "临界点 - PC 轻量贴图版", "file": "resources/pc-1.101.37119.18/maps/threshold/exports/threshold-pc-textured.blend" },
+    { "id": "9", "label": "风暴眼 - PC 轻量贴图版", "file": "resources/pc-1.101.37119.18/maps/navalbattle-height/exports/navalbattle-pc-textured.blend" }
+  ]
+}
