@@ -2,10 +2,6 @@
 
 两个独立开发入口、共用资源库，逐步提取公共能力。本次是目录与共享基础迁移，不代表三维已完成独立渲染或已统一发布。
 
-## 下载
-
-[0.2.1-beta.1 预发行版](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.1-beta.1) 提供 2D 工具的 Windows x64 WebView2 安装包和 Android 测试 APK，不再另发 Electron 版。本次修复了旋转地图后拖动兵棋可能跳出视野的问题，并更新地图编辑器和断轨室内分层。需要稳定版本可下载 [0.2.0](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.0)。
-
 ## 开发
 
 需要 Node.js 24。现有本地依赖已保留；新检出代码时分别运行 `npm --prefix apps/2d ci` 和 `npm --prefix apps/3d ci`，根目录暂不合并两端依赖锁文件。
@@ -41,7 +37,7 @@ npm run preview:pages
 
 ## 目录
 
-- `apps/2d`：2D 战术地图、WebView2 与 Android 工程，当前版本为 `0.2.1-beta.1`。
+- `apps/2d`：原 map-tools 的当前代码与 WebView2 工程，保留版本 0.2.0。
 - `apps/3d`：原 map-tool-3D 的独立实验代码，保留原版本与渲染行为，没有被新版 2D 覆盖。
 - `packages/core`：共享上下文、坐标与战术数据契约，以及回合、据点阶段、绘制提交、兵棋移动、撤销、战术存档和原生包导入导出规则。
 - [`packages/ui`](packages/ui/README.md)：两个入口共用的正式版样式、顶部工具栏、绘制控件、图层、兵棋推演和点位面板。3D 视图切换由 3D 入口接入，地图交互和平台仍分别适配。
@@ -89,4 +85,4 @@ Conda 定义、Windows 精确锁和补充 pip 依赖在 `tools/python/`；当前
 
 注意：四个历史解析辅助模块原本已缺失，`tools:check` 会明确列出，不应把环境检查通过理解为全部旧提取流程已恢复。已有应用开发、模型查看和共享资源读取不依赖这些缺失模块。
 
-Git 历史留在工作区根目录。旧版本仍可从原有 Git 标签和 Release 下载。
+Git 历史在总目录保留，路径迁移已反映在索引中；没有自动提交、推送、改版本或更新 GitHub Release。已发布的安装包不受影响。

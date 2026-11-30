@@ -31,7 +31,7 @@
 
 ## 0.2.0 更新内容
 
-当前测试版为 [`0.2.1-beta.1`](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.1-beta.1)，提供 Windows x64 WebView2 安装包与 Android APK。下方是上一稳定版 [`0.2.0` 的更新内容](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.0)。
+当前版本为 `0.2.0`，提供 Windows x64 安装包与 Android APK。下载及[完整更新说明](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.0)见 GitHub Releases。
 
 - 新增米制测距与六张地图的静态模型高度参考，可查看水平距离、空间距离及高差。
 - 新增据点、基地的步兵部署候选区参考，更新多张地图的 PC 攻防及胜者为王数据，保持手游数据独立。
@@ -119,7 +119,7 @@ npm run dev
 
 浏览器访问 `http://127.0.0.1:5173`。Windows 用户也可以双击 `start-server.bat`。
 
-当前 Windows 桌面壳使用 Tauri 2＋WebView2，`0.2.1-beta.1` 不再提供 Electron 安装包。终端用户无需 Node.js 或 Rust；安装器会检测 WebView2，缺少时联网安装。完全离线且未安装运行环境的电脑需先准备 WebView2 离线安装程序。
+当前源码的 Windows 桌面壳已迁移为 Tauri 2＋WebView2（已发布的 0.2.0 安装包仍为 Electron）。终端用户无需 Node.js 或 Rust；安装器会检测 WebView2，缺少时联网安装。完全离线且未安装运行环境的电脑需先准备 WebView2 离线安装程序。
 
 桌面开发需要 Rust MSVC 工具链、Visual Studio C++ Build Tools 和 Windows SDK：
 
@@ -136,7 +136,7 @@ npm run build:win
 Windows 发布安装包使用英文文件名：
 
 ```text
-release/deltaforce-tactical-map-0.2.1-beta.1-webview2-setup.exe
+release/deltaforce-tactical-map-0.2.0-webview2-setup.exe
 ```
 
 ### Android
@@ -146,7 +146,7 @@ Android 版本固定横屏运行，支持沉浸式全屏、挖孔屏和圆角屏
 Android 应用界面保持中文，发布 APK 使用英文文件名：
 
 ```text
-release/deltaforce-tactical-map-0.2.1-beta.1-android-debug.apk
+release/deltaforce-tactical-map-0.2.0-android-debug.apk
 ```
 
 Android 构建需要 Java 21、Android Studio 和 Android SDK 36：
