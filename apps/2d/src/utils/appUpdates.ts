@@ -2,7 +2,9 @@ import type { PlatformKind } from '../platform/types'
 
 const REPOSITORY = 'Deng0430/delta-force-tactical-map'
 export const RELEASES_URL = 'https://github.com/' + REPOSITORY + '/releases'
+export const UPDATES_MANIFEST_URL = 'https://deng0430.github.io/delta-force-tactical-map/updates.json'
 const RELEASES_API = 'https://api.github.com/repos/' + REPOSITORY + '/releases?per_page=30'
+const SOURCE_TIMEOUT_MS = 4_000
 
 export type UpdatePlatform = Exclude<PlatformKind, 'web'>
 
@@ -58,13 +60,70 @@ export function isUpdateDeferred(candidate: string, deferred: string | null): bo
   return candidateVersion !== null && deferredVersion !== null && compareVersions(candidateVersion, deferredVersion) <= 0
 }
 
-function platformInstaller(assets: unknown, platform: UpdatePlatform, version: string): string | undefined {
-  if (!Array.isArray(assets)) return
+function platformInstallerNames(platform: UpdatePlatform, version: string): string[] {
   const suffixes = platform === 'desktop'
     ? ['webview2-setup.exe']
     : ['android-release.apk', 'android.apk', 'android-clean-debug.apk', 'android-debug.apk']
   return suffixes.map((suffix) => 'deltaforce-tactical-map-' + version + '-' + suffix)
+}
+
+function platformInstaller(assets: unknown, platform: UpdatePlatform, version: string): string | undefined {
+  if (!Array.isArray(assets)) return
+  return platformInstallerNames(platform, version)
     .find((name) => assets.some((asset) => asset?.name === name && asset.state === 'uploaded' && asset.size > 0))
+}
+
+function releaseVersion(tag: string): string {
+  return tag.replace(/^v/, '')
+}
+
+function toAppUpdate(tag: string, installer: string, isPreview: boolean): AppUpdate {
+  // Only link to this repository, regardless of the response source.
+  const target = encodeURIComponent(tag)
+  return {
+    version: releaseVersion(tag),
+    isPreview,
+    releaseUrl: RELEASES_URL + '/tag/' + target,
+    downloadUrl: RELEASES_URL + '/download/' + target + '/' + encodeURIComponent(installer),
+  }
+}
+
+interface ManifestEntry {
+  tag: string
+  installer: string
+  version: Version
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseManifestEntry(value: unknown, platform: UpdatePlatform): ManifestEntry {
+  if (isRecord(value) && typeof value.tag === 'string' && typeof value.installer === 'string') {
+    const version = parseVersion(value.tag)
+    if (version && platformInstallerNames(platform, releaseVersion(value.tag)).includes(value.installer)) {
+      return { tag: value.tag, installer: value.installer, version }
+    }
+  }
+  throw new Error('Invalid update manifest entry: ' + platform)
+}
+
+function parseUpdateManifest(manifest: unknown): Record<UpdatePlatform, ManifestEntry> {
+  if (!isRecord(manifest) || manifest.schemaVersion !== 1 || !isRecord(manifest.platforms)) {
+    throw new Error('Invalid update manifest')
+  }
+  return {
+    desktop: parseManifestEntry(manifest.platforms.desktop, 'desktop'),
+    android: parseManifestEntry(manifest.platforms.android, 'android'),
+  }
+}
+
+export function selectManifestUpdate(manifest: unknown, currentVersion: string, platform: UpdatePlatform): AppUpdate | null {
+  const current = parseVersion(currentVersion)
+  if (!current) throw new Error('Invalid installed version')
+  const entry = parseUpdateManifest(manifest)[platform]
+  if (compareVersions(entry.version, current) <= 0) return null
+  return toAppUpdate(entry.tag, entry.installer, entry.version.prerelease.length > 0)
 }
 
 export function selectAppUpdate(releases: unknown, currentVersion: string, platform: UpdatePlatform): AppUpdate | null {
@@ -75,31 +134,49 @@ export function selectAppUpdate(releases: unknown, currentVersion: string, platf
     if (release?.draft !== false || typeof release.tag_name !== 'string') continue
     const version = parseVersion(release.tag_name)
     if (!version || compareVersions(version, latest?.version ?? current) <= 0) continue
-    const label = release.tag_name.replace(/^v/, '')
-    const installer = platformInstaller(release.assets, platform, label)
+    const installer = platformInstaller(release.assets, platform, releaseVersion(release.tag_name))
     if (!installer) continue
-    // Build canonical URLs rather than opening arbitrary URLs supplied in the response.
-    const tag = encodeURIComponent(release.tag_name)
     latest = {
       version,
-      update: {
-        version: label,
-        isPreview: version.prerelease.length > 0 || release.prerelease === true,
-        releaseUrl: RELEASES_URL + '/tag/' + tag,
-        downloadUrl: RELEASES_URL + '/download/' + tag + '/' + encodeURIComponent(installer),
-      },
+      update: toAppUpdate(release.tag_name, installer, version.prerelease.length > 0 || release.prerelease === true),
     }
   }
   return latest?.update ?? null
 }
 
+async function fetchUpdateData(url: string, accept: string, signal: AbortSignal): Promise<unknown> {
+  signal.throwIfAborted()
+  const request = new AbortController()
+  const abort = () => request.abort(signal.reason)
+  signal.addEventListener('abort', abort, { once: true })
+  const timeout = setTimeout(() => request.abort(), SOURCE_TIMEOUT_MS)
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: accept },
+      credentials: 'omit',
+      cache: 'no-cache',
+      signal: request.signal,
+    })
+    if (!response.ok) throw new Error('Version check failed: HTTP ' + response.status)
+    const data: unknown = await response.json()
+    request.signal.throwIfAborted()
+    return data
+  } finally {
+    clearTimeout(timeout)
+    signal.removeEventListener('abort', abort)
+  }
+}
+
 export async function checkAppUpdate(currentVersion: string, platform: UpdatePlatform, signal: AbortSignal): Promise<AppUpdate | null> {
-  const response = await fetch(RELEASES_API, {
-    headers: { Accept: 'application/vnd.github+json' },
-    credentials: 'omit',
-    cache: 'no-store',
-    signal,
-  })
-  if (!response.ok) throw new Error('Version check failed: HTTP ' + response.status)
-  return selectAppUpdate(await response.json(), currentVersion, platform)
+  if (!parseVersion(currentVersion)) throw new Error('Invalid installed version')
+  try {
+    const manifest = await fetchUpdateData(UPDATES_MANIFEST_URL, 'application/json', signal)
+    signal.throwIfAborted()
+    return selectManifestUpdate(manifest, currentVersion, platform)
+  } catch {
+    signal.throwIfAborted()
+  }
+  const releases = await fetchUpdateData(RELEASES_API, 'application/vnd.github+json', signal)
+  signal.throwIfAborted()
+  return selectAppUpdate(releases, currentVersion, platform)
 }

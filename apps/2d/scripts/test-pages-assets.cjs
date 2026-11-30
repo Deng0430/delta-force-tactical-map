@@ -36,6 +36,7 @@ test('Pages artifact includes current maps, interiors, height data and icons, wi
   assert.equal(checkPagesAssets(assets).length, assets.length)
   for (const file of [
     'nav_title.png',
+    'updates.json',
     'icons/map-props/q_jd_a.png',
     'maps/ascent-pc-q80-v1/3_0_0.webp',
     'maps/ascent-c-interior-v1/section.webp',
@@ -45,6 +46,19 @@ test('Pages artifact includes current maps, interiors, height data and icons, wi
     'maps/stormeye-surfaces-v3/0_0.json',
   ]) assert.ok(assets.includes(file), file)
   assert.ok(!assets.some((file) => /^(?:demo|release|source)\/|^maps\/(?:trench-surfaces-v1|ascent-pc-s5-render-v1)\//.test(file)))
+})
+
+test('committed update manifest advertises the confirmed installers, not a rebuild of the same version', () => {
+  const { createConfigLoader } = require('./lib/load-config-module.cjs')
+  const { selectManifestUpdate } = createConfigLoader()('src/utils/appUpdates.ts')
+  const [{ real }] = checkPagesAssets(['updates.json'])
+  const manifest = JSON.parse(fs.readFileSync(real, 'utf8'))
+  for (const [platform, entry] of Object.entries(manifest.platforms)) {
+    const update = selectManifestUpdate(manifest, '0.0.0', platform)
+    assert.ok(update)
+    assert.ok(update.downloadUrl.endsWith('/' + entry.installer))
+    assert.equal(selectManifestUpdate(manifest, update.version, platform), null)
+  }
 })
 
 test('a missing runtime resource fails the publication preflight', () => {

@@ -23,7 +23,7 @@ function collectPagesAssets() {
   const { localMapTileUrls } = load('src/utils/mapTiles.ts')
   const { surfaceModelManifestForBasemap } = load('src/config/mapSurfaceModels.ts')
   const publicDir = path.join(appRoot, 'public')
-  const assets = new Set(['favicon.svg', 'icons.svg', 'nav_title.png'])
+  const assets = new Set(['favicon.svg', 'icons.svg', 'nav_title.png', 'updates.json'])
 
   function addIcons(relativeDir) {
     for (const entry of fs.readdirSync(path.join(publicDir, relativeDir), { withFileTypes: true })) {
@@ -76,6 +76,11 @@ function checkPagesAssets(assets) {
   if (missing.length) {
     const list = missing.slice(0, 15).map((relative) => `  public/${relative}`).join('\n')
     throw new Error(`Missing ${missing.length} Pages runtime assets; add the required files to Git before deploying.\n${list}`)
+  }
+  const updates = files.find(({ relative }) => relative === 'updates.json')
+  if (updates) {
+    const { selectManifestUpdate } = createConfigLoader(appRoot)('src/utils/appUpdates.ts')
+    selectManifestUpdate(JSON.parse(fs.readFileSync(updates.real, 'utf8')), '0.0.0', 'desktop')
   }
   return files
 }

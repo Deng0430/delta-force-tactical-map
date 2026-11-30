@@ -19,7 +19,6 @@ export default function AppUpdateCheck({ platform }: { platform: UpdatePlatform 
     const controller = new AbortController()
     activeRequest.current = controller
     setResult({ status: 'checking' })
-    const timeout = window.setTimeout(() => controller.abort(), 8_000)
     try {
       const update = await checkAppUpdate(currentVersion, platform, controller.signal)
       if (activeRequest.current !== controller) return
@@ -34,7 +33,6 @@ export default function AppUpdateCheck({ platform }: { platform: UpdatePlatform 
     } catch {
       if (activeRequest.current === controller) setResult({ status: manual ? 'error' : 'idle' })
     } finally {
-      window.clearTimeout(timeout)
       if (activeRequest.current === controller) activeRequest.current = null
     }
   }, [deferKey, platform])
