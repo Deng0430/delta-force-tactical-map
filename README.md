@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./build/logo.png" width="180" alt="三角洲战术地图 Logo" />
+  <img src="./apps/2d/build/logo.png" width="180" alt="三角洲战术地图 Logo" />
   <h1>三角洲战术地图</h1>
   <p>面向《三角洲行动》全面战场的地图标注、兵棋推演与战术方案编辑工具。</p>
 </div>
@@ -29,9 +29,18 @@
 - 内置各地图的胜者为王基础数据；天际港暂以对应端攻防数据的独立深复制作为底稿，待进一步适配。
 - 正式版和编辑器支持复制、粘贴、撤回、恢复、多选和快捷删除。
 
+## 0.2.1-beta.1 更新内容
+
+在 [GitHub Releases](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.1-beta.1) 下载 Windows x64 WebView2 安装包和 Android 测试 APK。本次不再提供 Electron 安装包。
+
+- **兵棋拖拽**：修复旋转地图后切换工具，再拖动队标、干员、载具或建筑兵棋时可能跳出视野的问题。未旋转时，界面重绘也不再把兵棋拉回原位；套索移动会跳过没有有效坐标的兵棋。
+- **地图编辑器**：可在战术板当前页面进入和返回，保留原战术部署。统一底图缩放、平移和瓦片加载，完善载具刷新规则编辑，并支持按不同方式添加倾斜滑索和垂直滑索。
+- **地图分层**：新增和更新多处室内图层，重新提取断轨「B 桥下」，补绘沙包式掩体和其他障碍物，仍隐藏上层桥面。
+- **阵地支援**：温压弹的燃烧半径调整为 40 米，单次燃烧伤害调整为 6 点，说明与地图范围圈同步更新。
+
 ## 0.2.0 更新内容
 
-当前版本为 `0.2.0`，提供 Windows x64 安装包与 Android APK。下载及[完整更新说明](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.0)见 GitHub Releases。
+`0.2.0` 的安装包及完整说明见 [GitHub Releases](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.2.0)。
 
 - 新增米制测距与六张地图的静态模型高度参考，可查看水平距离、空间距离及高差。
 - 新增据点、基地的步兵部署候选区参考，更新多张地图的 PC 攻防及胜者为王数据，保持手游数据独立。
