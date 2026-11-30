@@ -1,0 +1,159 @@
+.startup-notice-dialog.startup-notice-with-updates {
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #425451 transparent;
+}
+
+.app-update-check {
+  margin: 0 0 12px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(170, 181, 184, .22);
+  color: #aab5b8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.app-update-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.app-update-check b {
+  color: #f3f6f5;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-update-check button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(170, 181, 184, .42);
+  border-radius: 2px;
+  background: transparent;
+  color: #f3f6f5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-update-check button:not(:disabled):hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.app-update-check button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.app-update-check-status:not(:empty) {
+  margin-top: 5px;
+}
+
+.app-update-offer {
+  padding: 8px 10px;
+  border: 1px solid rgba(1, 255, 132, .27);
+  border-left: 2px solid var(--green);
+  background: rgba(1, 255, 132, .045);
+}
+
+.app-update-offer-title,
+.app-update-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  align-items: center;
+}
+
+.app-update-offer-title {
+  margin-bottom: 5px;
+}
+
+.app-update-preview {
+  padding: 0 5px;
+  border: 1px solid rgba(255, 213, 74, .4);
+  border-radius: 2px;
+  color: var(--gold);
+}
+
+.app-update-check-status a {
+  color: var(--green);
+  margin-inline: .35em;
+  text-underline-offset: .22em;
+}
+
+.app-update-offer-actions .app-update-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-inline: 0;
+  padding: 0 9px;
+  border: 1px solid rgba(1, 255, 132, .46);
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+.app-update-offer-actions .app-update-download:hover {
+  background: rgba(1, 255, 132, .1);
+}
+
+.app-update-check :is(button, a):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.mobile-layout .app-update-check button,
+.mobile-layout .app-update-check-status a {
+  min-height: 44px;
+}
+
+.mobile-layout .app-update-check-status a {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-height: 430px) {
+  .startup-notice-backdrop:has(.startup-notice-with-updates) { padding: 10px; }
+  .startup-notice-dialog.startup-notice-with-updates {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 14px 18px;
+  }
+  .startup-notice-with-updates .startup-notice-group { min-height: 42px; }
+  .startup-notice-with-updates .startup-notice-thanks { margin: 8px 0; }
+  .startup-notice-dialog.startup-notice-with-updates > p { margin: 6px 0 9px; }
+}
+
+@media (max-height: 430px) and (min-width: 660px) {
+  .mobile-layout .startup-notice-dialog.startup-notice-with-updates {
+    width: min(690px, calc(100vw - 20px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .mobile-layout .startup-notice-with-updates :is(.startup-notice-kicker, h2, #startup-notice-description, .startup-notice-enter) {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-layout .startup-notice-with-updates :is(.startup-notice-group, .startup-notice-thanks) {
+    grid-column: 1;
+  }
+
+  .mobile-layout .startup-notice-with-updates .app-update-check {
+    grid-column: 2;
+    grid-row: 4 / span 2;
+    align-self: start;
+    border-top: 0;
+    border-left: 1px solid rgba(170, 181, 184, .22);
+    margin: 0 0 8px;
+    padding: 0 0 0 12px;
+  }
+
+  .mobile-layout .startup-notice-with-updates .app-update-offer-actions {
+    gap: 4px 6px;
+  }
+}

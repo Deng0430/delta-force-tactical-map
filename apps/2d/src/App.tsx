@@ -49,6 +49,7 @@ import { Checkbox } from '@deltaforce/ui/icons'
 import MapView from './components/MapView'
 import MapRegionErrorBoundary from './components/MapRegionErrorBoundary'
 import RuntimeDataNotice from './components/RuntimeDataNotice'
+import AppUpdateCheck from './components/AppUpdateCheck'
 import PointPanel from '@deltaforce/ui/PointPanel'
 import TacticalBoardModal from './components/TacticalBoardModal'
 import {
@@ -78,6 +79,7 @@ import { syncBranchRouteOrigins, syncRouteTargetPosition } from '../../../packag
 import { applyNativeTacticalImport, exportNativeTacticalBoard, prepareNativeTacticalImport, type NativeBoardScope } from '../../../packages/core/src/native-tactical-board'
 
 const ModeConfigWorkbench = lazy(() => import('./components/ModeConfigWorkbench'))
+const updatePlatform = platform.isNative && platform.kind !== 'web' ? platform.kind : undefined
 
 interface ModeEditorSessionLaunch {
   context: ModeEditorContext
@@ -4163,7 +4165,7 @@ export default function App() {
       {startupNoticeOpen && (
         <div className="startup-notice-backdrop" role="presentation">
           <section
-            className="startup-notice-dialog"
+            className={updatePlatform ? 'startup-notice-dialog startup-notice-with-updates' : 'startup-notice-dialog'}
             role="dialog"
             aria-modal="true"
             aria-labelledby="startup-notice-title"
@@ -4185,6 +4187,7 @@ export default function App() {
                 感谢 <a href="https://space.bilibili.com/3546918758124069?spm_id_from=333.337.0.0" target="_blank" rel="noreferrer">TJU丶宇生</a> 对地图适配工作的贡献，以及所有参与测试、数据整理和意见反馈的玩家。
               </p>
             </div>
+            {updatePlatform && <AppUpdateCheck platform={updatePlatform} />}
             <button type="button" className="startup-notice-enter" autoFocus onClick={() => setStartupNoticeOpen(false)}>
               进入战术地图
             </button>
