@@ -130,7 +130,59 @@ test('respawn deployment cards also remove the technical block without hiding CD
   assert.match(html, /class="deploy-card-btn"/)
 })
 
-test('all 13 Flashpoint deployment cards show existing numeric CD despite verified-template provenance', () => {
+test('PC winner Ember S1 ATV shows repeat deployment, including on reload, without changing other sources or manual counts', () => {
+  const api = load('src/utils/modeConfigStorage.ts')
+  const previous = globalThis.localStorage
+  let store
+  try {
+    globalThis.localStorage = { getItem: () => null }
+    store = api.normalizeModeConfigStore(JSON.parse(JSON.stringify(api.loadModeConfigStore())))
+  } finally {
+    if (previous === undefined) delete globalThis.localStorage
+    else globalThis.localStorage = previous
+  }
+  const getAtv = (mode, platform) => {
+    const profile = store.profiles.find((p) => p.id === mode)
+    return api.buildRuntimeModeData(profile, platform, 'ember').map.deploy.S1.attack.find((v) => v.icon === 'atvqdxc')
+  }
+  const render = (v) => renderToStaticMarkup(React.createElement(DeployBar, {
+    mapId: 'ember', view: 'attack',
+    target: { uid: v.spawnUid, stageId: 'S1', side: 'attack', pos: [0, 0], baseName: v.note },
+    deployByStage: { S1: { attack: [v], defense: [] } }, onClose: noop, onDeploy: noop,
+  }))
+  const atv = getAtv('winner-takes-all', 'pc')
+  const html = render(atv)
+  assert.match(html, /南侧小路/)
+  assert.match(html, />部署次数:可重复</)
+  assert.match(html, />15s</)
+  assert.match(html, />可部署:2</)
+  assert.doesNotMatch(html, /待确认|待核实|无限/)
+  assert.match(render({ ...atv, deployCountKnown: true, deployCount: 3 }), />部署次数:3</)
+  assert.match(render(getAtv('attack-defense', 'pc')), />部署次数:待确认</)
+  for (const mode of ['winner-takes-all', 'attack-defense']) {
+    const mobile = getAtv(mode, 'mobile')
+    const markup = render(mobile)
+    assert.match(markup, />部署次数:未限次</)
+    assert.match(markup, /仍受冷却和全局规则约束/)
+    assert.match(render({ ...mobile, deployCount: 3, deployCountKnown: true }), />部署次数:3</)
+  }
+})
+
+test('Ascent PC winner S1 cards distinguish the four AA deployments from the repeatable LOSV', () => {
+  const entries = load('src/config/ascentPcWinnerDeployData.json').deployments
+    .filter(e => e.stageId === 'S1' && e.side === 'defense').map(e => e.vehicle)
+  const html = renderToStaticMarkup(React.createElement(DeployBar, {
+    mapId: 'ascent', view: 'defense',
+    target: { uid: entries[0].spawnUid, stageId: 'S1', side: 'defense', pos: [0, 0], baseName: '临时营地' },
+    deployByStage: { S1: { attack: [], defense: entries } }, onClose: noop, onDeploy: noop,
+  }))
+  assert.match(html, />部署次数:4</)
+  assert.match(html, /包含首次部署，之后还可部署 3 次/)
+  assert.match(html, />部署次数:可重复</)
+  assert.doesNotMatch(html, /待确认|待核实|无限/)
+})
+
+test('all 13 Flashpoint deployment cards use confirmed CD and distinguish the scout limit from repeatable ATVs', () => {
   const snapshot = load('src/config/flashpointPcWinnerData.json')
   for (const d of snapshot.deployments) {
     const vehicle = { ...structuredClone(d.vehicle), note: '保留部署说明' }
@@ -141,11 +193,29 @@ test('all 13 Flashpoint deployment cards show existing numeric CD despite verifi
       onClose: noop, onDeploy: noop,
     }))
     const html = render(vehicle)
-    assert.match(html, new RegExp(`>${d.legacyVehicle.cd}s<`))
+    assert.match(html, new RegExp(`>${d.vehicle.clientSpawner.templateVehicleCd}s<`))
+    assert.match(html, new RegExp(`>部署次数:${vehicle.icon === 'atvqdxc' ? '可重复' : d.deploymentLimit.value}<`))
     assert.doesNotMatch(html, /CD待核实|公共模板尚未解析/)
     assert.match(html, /保留部署说明/)
     assertNoTechnicalBlock(html)
     assert.match(render({ ...vehicle, cooldownKnown: false }), /CD待核实/)
+  }
+})
+
+test('Stormeye base cards show stage quotas and cooldowns without moving conditional vehicles into base menus', () => {
+  const { deployments } = load('src/config/stormeyePcWinnerData.json')
+  const cds = { mtt: 15, f45azdj: 100, sxzjc: 90, aakfc: 90, qxtk: 150, lstjp: 150, ucb9597: 150 }
+  for (const { stageId, side, spawnUid, vehicle } of deployments) {
+    const html = renderToStaticMarkup(React.createElement(DeployBar, {
+      mapId: 'stormeye', view: side,
+      target: { uid: spawnUid, stageId, side, pos: [0, 0], baseName: '基地' },
+      deployByStage: { [stageId]: { [side]: [{ ...vehicle, spawnUid }] } }, onClose: noop, onDeploy: noop,
+    }))
+    const count = ['f45azdj', 'mtt'].includes(vehicle.icon) ? '可重复' : stageId === 'S1' ? 3 : stageId === 'S2' ? 2 : 1
+    assert.match(html, new RegExp(`>部署次数:${count}<`))
+    assert.match(html, new RegExp(`>可部署:${vehicle.icon === 'mtt' ? 2 : 1}<`))
+    assert.match(html, new RegExp(`>${cds[vehicle.icon]}s<`))
+    assert.doesNotMatch(html, /山猫|待确认|待核实|无限/)
   }
 })
 

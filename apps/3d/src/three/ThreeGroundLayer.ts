@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import type { MapViewProps } from '../components/MapView'
 import type { VehicleItem } from '../types'
-import { teamOf } from '../config/operators'
-import { isVehicleRefreshRuleInStage } from '../utils/vehicleRefreshRuntime'
+import { teamOf } from '../../../2d/src/config/operators'
+import { isVehicleRefreshRuleInStage } from '../../../2d/src/utils/vehicleRefreshRuntime'
 
 interface VehicleRecord {
   url: string; vertexCount: number; indexCount: number; indexType: string
@@ -12,17 +12,19 @@ interface VehicleRecord {
 interface VehicleManifest { version: number; vehicles: Record<string, VehicleRecord> }
 interface GroundOptions {
   scene: THREE.Scene
-  toWorld: (lat: number, lng: number, lift?: number) => THREE.Vector3
+  toWorld: (lat: number, lng: number) => THREE.Vector3
   sampleHeight: (x: number, z: number) => number
   invalidate: () => void
 }
+interface GroundRing { line: THREE.LineLoop; lat: number; lng: number; center: THREE.Vector3; radius: number; drawnRadius?: number }
+interface GroundVehicle { group: THREE.Group; key: string; lat: number; lng: number }
 
 /** Exact UI stays in the original Leaflet components. This layer contains only
  * terrain position rings and shared source vehicle meshes, with no UI picking. */
 export class ThreeGroundLayer {
   readonly group = new THREE.Group()
-  private readonly rings = new Map<string, { line: THREE.LineLoop; lat: number; lng: number; radius: number; drawnRadius?: number }>()
-  private readonly vehicles = new Map<string, { group: THREE.Group; key: string }>()
+  private readonly rings = new Map<string, GroundRing>()
+  private readonly vehicles = new Map<string, GroundVehicle>()
   private readonly geometries = new Map<string, THREE.BufferGeometry>()
   private readonly pending = new Map<string, Promise<THREE.BufferGeometry | null>>()
   private manifest: Promise<VehicleManifest> | null = null
@@ -31,6 +33,9 @@ export class ThreeGroundLayer {
   private disposed = false
   private lastProps: MapViewProps | null = null
   private version = ''
+  private surfaceRevision = -1
+  private surfaceExaggeration = NaN
+  private readonly inView = new THREE.Vector3()
   private activeLoads = 0
   private readonly waiting: Array<() => void> = []
 
@@ -41,14 +46,23 @@ export class ThreeGroundLayer {
   }
 
   private previewDrag = (event: Event) => {
+    if (!this.group.visible) return
     const detail = (event as CustomEvent<{ kind: string; uid: string; lat: number; lng: number }>).detail
     if (!detail || !Number.isFinite(detail.lat) || !Number.isFinite(detail.lng)) return
     const ring = this.rings.get(`${detail.kind}:${detail.uid}`)
-    if (ring) { ring.lat = detail.lat; ring.lng = detail.lng; this.positionRing(ring,ring.drawnRadius ?? ring.radius) }
-    if (detail.kind === 'vehicle') this.vehicles.get(detail.uid)?.group.position.copy(this.options.toWorld(detail.lat,detail.lng,.12))
+    if (ring) {
+      ring.lat = detail.lat; ring.lng = detail.lng; ring.center.copy(this.options.toWorld(ring.lat,ring.lng))
+      this.positionRing(ring,ring.drawnRadius ?? ring.radius)
+    }
+    const vehicle = detail.kind === 'vehicle' ? this.vehicles.get(detail.uid) : undefined
+    if (vehicle) {
+      vehicle.lat = detail.lat; vehicle.lng = detail.lng
+      vehicle.group.position.copy(this.options.toWorld(detail.lat,detail.lng))
+    }
     this.options.invalidate()
   }
   private previewRotation = (event: Event) => {
+    if (!this.group.visible) return
     const detail = (event as CustomEvent<{ uid: string; rotation: number | null }>).detail
     const item = detail && this.vehicles.get(detail.uid)
     if (!item || !this.lastProps) return
@@ -130,9 +144,9 @@ export class ThreeGroundLayer {
         const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(48 * 3), 3))
         const line = new THREE.LineLoop(geometry, new THREE.LineBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true, opacity: .95 }))
         line.name = `ground-ring:${id}`; line.renderOrder = 100
-        item = { line, lat, lng, radius }; this.rings.set(id, item); this.group.add(line)
+        item = { line, lat, lng, radius, center: new THREE.Vector3() }; this.rings.set(id, item); this.group.add(line)
       }
-      item.lat = lat; item.lng = lng; item.radius = radius
+      item.lat = lat; item.lng = lng; item.radius = radius; item.center.copy(this.options.toWorld(lat,lng))
       ;(item.line.material as THREE.LineBasicMaterial).color.set(color)
       this.positionRing(item, radius)
     }
@@ -152,7 +166,7 @@ export class ThreeGroundLayer {
       if (item && item.key !== key) { this.group.remove(item.group); this.vehicles.delete(vehicle.uid); item = undefined }
       if (!item) {
         const group = new THREE.Group(); group.name = 'deployed-vehicle:'+vehicle.uid
-        item = { group, key }; this.vehicles.set(vehicle.uid, item); this.group.add(group)
+        item = { group, key, lat: vehicle.lat, lng: vehicle.lng }; this.vehicles.set(vehicle.uid, item); this.group.add(group)
         const expected = item
         void this.loadGeometry(key).then(geometry => {
           if (!geometry || this.disposed || this.vehicles.get(vehicle.uid) !== expected) return
@@ -160,7 +174,8 @@ export class ThreeGroundLayer {
           expected.group.add(mesh); this.options.invalidate()
         })
       }
-      item.group.position.copy(this.options.toWorld(vehicle.lat, vehicle.lng, .12))
+      item.lat = vehicle.lat; item.lng = vehicle.lng
+      item.group.position.copy(this.options.toWorld(vehicle.lat, vehicle.lng))
       item.group.rotation.y = Math.PI / 2 - THREE.MathUtils.degToRad(vehicle.rotation ?? 0)
     }
     for (const [id, item] of this.vehicles) if (!vehicleIds.has(id)) { this.group.remove(item.group); this.vehicles.delete(id) }
@@ -177,21 +192,26 @@ export class ThreeGroundLayer {
     this.options.invalidate()
   }
 
-  private positionRing(item: { line: THREE.LineLoop; lat: number; lng: number; radius: number; drawnRadius?: number }, radius: number): void {
+  private positionRing(item: GroundRing, radius: number): void {
     item.drawnRadius = radius
-    const center = this.options.toWorld(item.lat, item.lng), position = item.line.geometry.getAttribute('position')
+    const { center } = item, position = item.line.geometry.getAttribute('position')
     for (let i = 0; i < position.count; i++) {
       const angle = i * Math.PI * 2 / position.count, x = center.x + Math.cos(angle) * radius, z = center.z + Math.sin(angle) * radius
-      position.setXYZ(i, x, this.options.sampleHeight(x, z) + .28, z)
+      position.setXYZ(i, x, this.options.sampleHeight(x, z), z)
     }
     position.needsUpdate = true; item.line.geometry.computeBoundingSphere()
   }
-  updateScale(camera: THREE.PerspectiveCamera, height: number): void {
+  updateFrame(camera: THREE.PerspectiveCamera, height: number, revision: number, exaggeration: number): void {
+    const terrainChanged = revision !== this.surfaceRevision || exaggeration !== this.surfaceExaggeration
+    this.surfaceRevision = revision; this.surfaceExaggeration = exaggeration
+    const focalPixels = camera.projectionMatrix.elements[5] * Math.max(1,height) / 2
     for (const item of this.rings.values()) {
-      const center = this.options.toWorld(item.lat, item.lng), depth = camera.position.distanceTo(center)
-      const radius = Math.max(item.radius, Math.min(5, 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * depth / Math.max(1, height) * 3.5))
-      if (item.drawnRadius == null || Math.abs(item.drawnRadius-radius) > .025) this.positionRing(item, radius)
+      if (terrainChanged) item.center.copy(this.options.toWorld(item.lat,item.lng))
+      const depth = -this.inView.copy(item.center).applyMatrix4(camera.matrixWorldInverse).z
+      const radius = Math.max(item.radius, Math.min(5, depth * 3.5 / focalPixels))
+      if (terrainChanged || item.drawnRadius == null || Math.abs(item.drawnRadius-radius) > .025) this.positionRing(item, radius)
     }
+    if (terrainChanged) for (const vehicle of this.vehicles.values()) vehicle.group.position.copy(this.options.toWorld(vehicle.lat,vehicle.lng))
   }
   refresh(): void { if (this.lastProps) this.update(this.lastProps, true) }
   dispose(): void {

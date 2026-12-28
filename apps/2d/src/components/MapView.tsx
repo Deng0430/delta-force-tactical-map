@@ -50,6 +50,8 @@ import { readStageObjectiveValue } from '../utils/objectiveStates'
 import SpawnMarkers, { type SpawnMarkerSelection } from './SpawnMarkers'
 import ActivityZones from './ActivityZones'
 import MapPropsLayer from './MapPropsLayer'
+import OspreyFlightLayer from './OspreyFlightLayer'
+import type { OspreyFlight } from '../config/skyportOsprey'
 import type { LayerVisibility, PropVisibility } from '../types'
 import { platform } from '../platform'
 import VehicleRefreshLayer, { type RuntimeVehicleRefreshPoint, type RuntimeVehicleRefreshRule } from './VehicleRefreshLayer'
@@ -173,7 +175,20 @@ function TextEditMapLock({ active }: { active: boolean }) {
   return null
 }
 
-interface MapViewProps {
+// MapContainer's className is initial-only. Keep the input flags live even
+// when another renderer owns the camera and projects the Leaflet overlays.
+function MapInputMode({ drawing, placing }: { drawing: boolean; placing: boolean }) {
+  const map = useMap()
+  useEffect(() => {
+    const container = map.getContainer()
+    container.classList.toggle('drawing-mode', drawing)
+    container.classList.toggle('skill-action-mode', placing)
+  }, [map, drawing, placing])
+  return null
+}
+
+export interface MapViewProps {
+  presentation?: '2d' | '3d'
   config: MapConfig
   gameDataPlatform: GameDataPlatform
   gameModeId: string
@@ -189,6 +204,7 @@ interface MapViewProps {
   selectedPoint: { stageId: string; point: CapturePoint } | null
   /** 图层显示开关（问题1） */
   layers: LayerVisibility
+  ospreyFlight?: OspreyFlight | null
   interiorOverlays: readonly MapInteriorOverlay[]
   /** 道具按类型显示开关（问题2） */
   propVis: PropVisibility
@@ -365,7 +381,13 @@ function MapSync({
         })
       })
     }
-    map.setMaxBounds(mapBounds(config))
+    // 切换 2D/3D 可能只改变米制标定。重复设置相同边界会让 Leaflet
+    // 立即重新居中，覆盖刚从 3D 传回的远景视口。
+    const bounds = mapBounds(config)
+    const currentBounds = map.options.maxBounds
+    if (!(currentBounds instanceof L.LatLngBounds) || !currentBounds.equals(bounds)) {
+      map.setMaxBounds(bounds)
+    }
     map.options.minZoom = minZoom
     onReady(map)
     return () => {
@@ -404,7 +426,6 @@ function RouteEditorTrigger({ route, activeSection, branchPicking, onOpen, onSty
     const bounds = L.latLngBounds(route.waypoints.map(([lat, lng]) => L.latLng(lat, lng)))
     return bounds.getNorthEast()
   }, [route.waypoints])
-  const [position, setPosition] = useState(routeNorthEast)
   const buttonSize = platform.kind === 'android' ? 36 : 30
   const controlWidth = buttonSize * 4 + 18
   const controlHeight = buttonSize + 26
@@ -428,7 +449,7 @@ function RouteEditorTrigger({ route, activeSection, branchPicking, onOpen, onSty
         Math.max(4, Math.min(size.x - controlWidth - 4, desired.x)),
         Math.max(controlHeight + 4, Math.min(size.y - 4, desired.y)),
       )
-      setPosition(map.containerPointToLatLng(clamped))
+      markerRef.current?.setLatLng(map.containerPointToLatLng(clamped))
     }
     updatePosition()
     map.on('move zoom resize rotate', updatePosition)
@@ -501,7 +522,7 @@ function RouteEditorTrigger({ route, activeSection, branchPicking, onOpen, onSty
   return (
     <Marker
       ref={markerRef}
-      position={position}
+      position={routeNorthEast}
       icon={icon}
       zIndexOffset={1250}
       keyboard={false}
@@ -521,6 +542,7 @@ function RouteEditorTrigger({ route, activeSection, branchPicking, onOpen, onSty
 }
 
 export default function MapView({
+  presentation = '2d',
   config,
   gameDataPlatform,
   gameModeId,
@@ -535,6 +557,7 @@ export default function MapView({
   capturedStageIndex,
   selectedPoint,
   layers,
+  ospreyFlight,
   interiorOverlays,
   propVis,
   draw,
@@ -1003,19 +1026,21 @@ export default function MapView({
         minZoom={minZoom}
         maxZoom={config.maxZoom}
         {...tacticalMapOptions(mobileLayout)}
-        // 绘制工具激活时进入绘制模式：CSS 物理屏蔽非绘制图层鼠标事件
-        className={`tactical-map${drawing ? ' drawing-mode' : ''}${skillActionDraft ? ' skill-action-mode' : ''}`}
+        className="tactical-map"
         style={{ width: '100%', height: '100%' }}
       >
+        <MapInputMode drawing={drawing} placing={skillActionDraft != null} />
         <InteractiveLayerPanGuard />
-        <KeyboardMapPan enabled={editing == null} />
+        <KeyboardMapPan enabled={presentation === '2d' && editing == null} />
         <TextEditMapLock active={editing != null} />
         <MapRotationControl initiallyCollapsed={cinematicCompassCollapsed} />
         <MapMetricScale metersPerMapUnit={config.metersPerMapUnit} />
         <MapMeasureTool active={tool === 'measure'} metersPerMapUnit={config.metersPerMapUnit} surfaceManifestUrl={surfaceModelManifestForBasemap(config.id, config.tileUrl)} onExit={() => onTool('pan')} />
         <SkillActionPlacement active={skillActionDraft != null && (skillActionDraft.skill?.placementMode ?? skillActionDraft.tacticalMode?.placementMode) !== 'target-unit' && (skillActionDraft.skill?.placementMode ?? skillActionDraft.tacticalMode?.placementMode) !== 'ally-unit'} onPlace={onPlaceSkillAction} onCancel={onCancelSkillAction} />
-        <TileLayer bounds={bounds} {...tacticalBasemapOptions(config, minZoom)} />
-        <MapInteriorLayer overlays={interiorOverlays} />
+        {presentation === '2d' && <>
+          <TileLayer bounds={bounds} {...tacticalBasemapOptions(config, minZoom)} />
+          <MapInteriorLayer overlays={interiorOverlays} />
+        </>}
         <MapSync
           config={config}
           onReady={onMapReady}
@@ -1069,6 +1094,7 @@ export default function MapView({
           view={view}
           visible={layers.zones}
         />
+        {presentation === '2d' && ospreyFlight && <OspreyFlightLayer flight={ospreyFlight} interactive={interactive} />}
         <VehicleRefreshLayer
           points={modeData?.vehicleRefreshPoints ?? []}
           rules={modeData?.vehicleRefreshRules ?? []}

@@ -26,6 +26,7 @@ interface ToolbarProps extends DrawBarProps {
   view: Side
   onView: (v: Side) => void
   onFullscreen: () => void
+  showThreeShortcuts?: boolean
   /** Map-view controls supplied by the host, before the drawing buttons. */
   children?: ReactNode
   /** 打开战术板弹窗（导出 HTML / 方案管理） */
@@ -67,6 +68,7 @@ export default function Toolbar({
   onOpenTactical,
   onFullscreen,
   interaction,
+  showThreeShortcuts,
   children,
   cinematicModeSwitch = false,
   cinematicInitiallyCollapsed = false,
@@ -212,7 +214,7 @@ export default function Toolbar({
         <button className="fullscreen-btn" onClick={onFullscreen} title="全屏 / 退出全屏">
           <IconFullscreen size={16} />
         </button>
-        <ShortcutHelp compact />
+        <ShortcutHelp compact showThreeShortcuts={showThreeShortcuts} />
         <button className="tactical-btn" onClick={onOpenTactical} title="导出战术板 / 保存阶段战术">
           <span className="tactical-label-long">导出</span>
           <span className="tactical-label-short" aria-hidden="true">导</span>

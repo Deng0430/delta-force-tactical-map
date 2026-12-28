@@ -1,7 +1,7 @@
 import { publicPath } from '../utils/publicPath'
 import { useMemo } from 'react'
 import type { Side } from '../types'
-import { deploymentCountLabel } from '../utils/deployVehicleCounts'
+import { deploymentCountLabel, deploymentCountTitle, hasConfirmedDeployment, mobileLimitDisabled } from '../utils/deployVehicleCounts'
 import {
   DEPLOY_BY_MAP,
   DEPLOY_VEHICLE_CATALOG,
@@ -61,6 +61,7 @@ export default function DeployBar({ mapId, view, target, deployByStage, onClose,
   const sideLabel = target.side === 'attack' ? '进攻方' : '防守方'
   const isOwn = target.side === view
   const ownLabel = isOwn ? '本方' : '敌方'
+  const showMobileLimit = list.some(v => v.deployCountKnown === false && mobileLimitDisabled(v.clientSpawner))
 
   return (
     <>
@@ -79,7 +80,8 @@ export default function DeployBar({ mapId, view, target, deployByStage, onClose,
             <em className="deploy-bar-stage">阶段 {target.stageId.replace('S', '')}</em>
           </span>
           <span className="deploy-bar-hint">
-            点击「部署」放置载具（{ownLabel}载具{isOwn ? '绿' : '红'}底），点击空白处关闭
+            {showMobileLimit ? '“未限次”指手游配置未设次数上限，仍受冷却和全局规则约束。'
+              : <>点击「部署」放置载具（{ownLabel}载具{isOwn ? '绿' : '红'}底），点击空白处关闭</>}
           </span>
           <button className="deploy-bar-close" onClick={onClose} title="关闭部署栏" aria-label="关闭部署栏">
             ✕
@@ -87,7 +89,7 @@ export default function DeployBar({ mapId, view, target, deployByStage, onClose,
         </div>
         <div className="deploy-list">
           {list.map((v) => (
-            <div key={`${v.icon}-${v.cd}-${v.num}`} className="deploy-card">
+            <div key={`${v.icon}-${v.cd}-${v.num}`} className="deploy-card" data-mobile-count={showMobileLimit || undefined}>
               <div className="deploy-card-name">{v.name}</div>
               <div className="deploy-card-bot">
                 <div className="deploy-card-img-ctn">
@@ -110,13 +112,12 @@ export default function DeployBar({ mapId, view, target, deployByStage, onClose,
                 <div className="deploy-card-info">
                   <div className="deploy-card-cd" title={v.cooldownKnown === false ? '当前资源尚未恢复有效冷却'
                     : v.clientSpawner?.cooldownStatus === 'template-unresolved' ? `公共模板尚未解析；当前配置 ${v.cd}s 仅作参考`
+                    : hasConfirmedDeployment(v.clientSpawner) ? `冷却时间：${v.cd} 秒`
                     : v.clientSpawner ? `${v.clientSpawner.platform === 'pc' ? 'PC' : '手游'}静态模板 CD ${v.clientSpawner.templateVehicleCd}s。当前配置 ${v.cd}s` : undefined}>
                     {v.cooldownKnown === false || v.clientSpawner?.cooldownStatus === 'template-unresolved' ? 'CD待核实' : `${v.cd}s`}
                   </div>
                   <div className="deploy-card-num" title="可部署数量，与累计部署次数分开">可部署:{v.num}</div>
-                  <div className="deploy-card-num" title={v.deployCountKnown === false ? '客户端配置的累计部署次数待核实'
-                    : v.clientSpawner ? '采用客户端配置的次数上限。计数范围和阶段重置待核实'
-                    : '包含首次部署；例如2次表示首次部署后可再部署1次。'}>部署次数:{deploymentCountLabel(v)}</div>
+                  <div className="deploy-card-num" title={deploymentCountTitle(v)}>部署次数:{deploymentCountLabel(v)}</div>
                   <div className="deploy-card-note">{v.note}</div>
                 </div>
               </div>

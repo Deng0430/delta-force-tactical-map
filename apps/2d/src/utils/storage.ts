@@ -3,11 +3,11 @@ import { TEAMS } from '../config/operators'
 import { orderTypeOf } from '../config/routes'
 import { DEPLOY_VEHICLE_CATALOG } from '../config/deployVehicles'
 import { CUSTOM_VEHICLES } from '../config/customVehicles'
-import { APP_STORAGE_KEY, createTacticalStorage, type LegacyStorageContext } from '../../../../packages/core/src/tactical-storage'
+import { APP_STORAGE_KEY, APP_STORAGE_VERSION, createTacticalStorage, type LegacyStorageContext } from '../../../../packages/core/src/tactical-storage'
 
 export { APP_STORAGE_KEY, APP_STORAGE_VERSION, normalizeDrawingGeoJson, tacticalBucketKey, tacticalContextKey } from '../../../../packages/core/src/tactical-storage'
 
-// Each app retains its own catalogs and local storage. Neither reads the other app's saved data.
+// Both entry points share catalogs and serialization, never the other origin's storage.
 export const tacticalStorage = createTacticalStorage({
   teams: TEAMS,
   deployVehicles: DEPLOY_VEHICLE_CATALOG,
@@ -47,6 +47,14 @@ export function loadState(): PersistedAppState | null {
 
 export function saveState(state: PersistedAppState): void {
   try {
+    // A failed read of a newer board must not be followed by an autosave
+    // of the empty fallback. The other window may have upgraded it meanwhile.
+    const raw = localStorage.getItem(APP_STORAGE_KEY)
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<PersistedAppState>
+      const version = Number(saved.version)
+      if (!Number.isSafeInteger(version) || version < 7 || version > APP_STORAGE_VERSION || !saved.maps) return
+    }
     localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(state))
   } catch (err) {
     console.warn('[storage] 保存失败', err)

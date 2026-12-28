@@ -14,13 +14,16 @@
 
 ## 2D 与 3D 视图
 
-本目录以原有完整 2D 应用为基础增加 3D 视图。地图目录保留原来的 13 张地图，默认进入 2D；当前只有堑壕战提供 3D。使用原工具栏里的 `2D / 3D` 按钮切换，部署、阶段、回合、路线、标注、撤销历史、模式配置与导入导出继续共用同一套业务代码和数据。
+在顶部工具栏点击 `2D / 3D` 切换视图，两个视图共用部署、阶段、回合、路线、标注和撤销历史。默认进入 2D，仅在打开 3D 时加载当前地图的场景。
 
-3D 按需加载：未开启前不会创建 WebGL 场景或请求模型。其他地图完整保留 2D 功能，3D 按钮显示为不可用。堑壕战首屏地图资源约 6.65 MiB，包含全部按需近景资源约 9.35 MiB；载具库约 2.07 MiB，按部署型号另行加载。近景样板细化 32 类工事与建筑，通过共享源材质和后台生成纹理改善表面细节，支持「标准／增强」比较、自动画质和第一人称逐实例裁剪。详见 [近景增强样板](docs/3D近景增强样板.md)；基础图集与局部地形说明见 [画质细化记录](docs/3D画质细化说明.md)。
+13 张地图中，9 张支持 3D：堑壕战、攀升、临界点、风暴眼、天际港、烬区、断轨、断层、克劳狄斗兽场。金字塔、乌姆斯运河、余震、摩格旧城区保留 2D。不同地图的模型来源与细节程度有差异，详见[场景说明](docs/2D与3D统一应用说明.md)。
 
 ### 启动与构建
 
+在 `apps/3d` 下执行。首次开发需同时安装工作台与 3D 扩展的依赖：
+
 ```powershell
+npm ci --prefix ../2d
 npm install
 npm run dev
 ```
@@ -32,13 +35,15 @@ npm test
 npm run build
 ```
 
-桌面和 Android 打包入口沿用原项目。Electron 开发模式默认连接 5174，若服务自动选择了其他端口，可将 `VITE_DEV_SERVER_URL` 设置为实际地址；安装包仍使用内置静态服务器。打包资源不包含 `source/`、`resources/` 中的提取原件和开发依赖。
+Windows 使用工作台现有的 Tauri + WebView2，Android 复用同一套 Capacitor 原生工程。两个安装包都按场景清单内置精简运行资源；不包含提取原件、归档图层和开发依赖。没有模型的源码检出仍能以 2D 运行。完整构建与校验见[双端发行说明](../../docs/unified-release.md)。
+
+横屏触控：单指平移，双指捏合缩放、旋转改变朝向、同向上下滑动调整俯仰。探索时用左下方摇杆移动，滑动画面转向；右下方可跳跃、加速或升降。切换到绘图工具时收起摇杆，选择“战术视角”退出探索。
 
 ### 数据与代码同步
 
 恢复原应用的 `deltaforce-tactical-map-v1`、`deltaforce-mode-configs-v1` 等存档规则，2D 与 3D 不再维护各自的战术存档。旧试用版 `deltaforce-3d-*` 数据只会迁入尚无存档的位置，不覆盖已有 2D 数据，也不删除旧键。不同浏览器来源（包括不同端口）仍遵循浏览器的存储隔离，需要时使用现有原生导入／导出交换方案。
 
-运行 `npm run sync:2d` 可从相邻 `map-tools` 目录同步完整 2D 源码、资源和打包配置，并自动重放明确的视图适配；不会改写来源目录或删除 3D 模块。记录位于 `docs/2d-base-manifest.json`。其中 116 份 2D 前端源文件有 110 份原样复用，仅 6 个前端入口适配视图、输入所有权和旧版数据迁移。
+无需运行同步脚本。两个入口直接使用 `apps/2d/src` 的工作台、地图目录、模式编辑器、图层、导出与存档逻辑。底图、室内图和图标统一读取 `apps/2d/public`，仅 `/scene/` 由 3D 项目提供。历史副本与 `docs/2d-base-manifest.json` 不作为运行时数据源。
 
 详细边界见 [2D + 3D 统一应用说明](docs/2D与3D统一应用说明.md) 与 [3D 功能对照](docs/3D功能对照.md)。
 
@@ -128,20 +133,19 @@ npm run build
 
 支持鼠标、右键、滚轮和键盘快捷键，适合完整战术编辑和地图配置。
 
-本地运行环境要求：Node.js 20.19+ 或 22.12+，npm 10+。
+本地运行环境要求：Node.js 24，npm 10+。
 
 ```bash
 npm install
 npm run dev
 ```
 
-浏览器访问 `http://127.0.0.1:5173`。Windows 用户也可以双击 `start-server.bat`。
+浏览器访问 `http://127.0.0.1:5174`，以终端实际输出为准。
 
-Electron 开发模式：
+WebView2 开发模式（自动启动前端）：
 
 ```bash
-npm run dev
-npm run electron:dev
+npm run desktop:dev
 ```
 
 构建 Windows x64 安装包：
@@ -153,7 +157,7 @@ npm run build:win
 Windows 发布安装包使用英文文件名：
 
 ```text
-release/deltaforce-tactical-map-0.1.6-beta.2-setup.exe
+release/0.3.0-beta.1/deltaforce-tactical-map-0.3.0-beta.1-webview2-setup.exe
 ```
 
 ### Android
@@ -163,15 +167,13 @@ Android 版本固定横屏运行，支持沉浸式全屏、挖孔屏和圆角屏
 Android 应用界面保持中文，发布 APK 使用英文文件名：
 
 ```text
-release/deltaforce-tactical-map-0.1.6-beta.2-android-release.apk
+release/0.3.0-beta.1/deltaforce-tactical-map-0.3.0-beta.1-android-debug.apk
 ```
 
 Android 构建需要 Java 21、Android Studio 和 Android SDK 36：
 
 ```powershell
-npm run android:sync
-cd android
-.\gradlew.bat assembleDebug
+npm --prefix ../.. run build:android
 ```
 
 使用 Android Studio 打开工程：
@@ -206,7 +208,7 @@ Windows 和 Android 应用都可以自由查看 PC 游戏数据或手游数据�
 | `npm run dev` | 启动 Web 开发服务器 |
 | `npm run build` | 构建 Web 版本 |
 | `npm run preview` | 预览生产构建 |
-| `npm run electron:dev` | 启动 Electron 开发版 |
+| `npm run desktop:dev` | 启动 WebView2 开发版 |
 | `npm run build:win` | 构建 Windows 安装包 |
 | `npm run android:sync` | 构建并同步 Android 工程 |
 | `npm run android:open` | 使用 Android Studio 打开工程 |
@@ -214,7 +216,7 @@ Windows 和 Android 应用都可以自由查看 PC 游戏数据或手游数据�
 ### 数据存储
 
 - Web 数据保存在浏览器本地存储中。
-- Windows 桌面版数据保存在 Electron 用户数据目录中。
+- Windows 桌面版沿用工作台的 WebView2 数据目录，首次启动可导入旧 Electron 存档。
 - 卸载程序默认保留用户数据，重新安装后可以继续使用已有方案。
 
 ## 社区衍生版本
@@ -229,7 +231,7 @@ Windows 和 Android 应用都可以自由查看 PC 游戏数据或手游数据�
 
 ## 技术栈
 
-React、TypeScript、Vite、Leaflet、Electron、Capacitor Android。
+React、TypeScript、Vite、Leaflet、Three.js、Tauri、WebView2、Capacitor Android。
 
 ## 版权与声明
 

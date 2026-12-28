@@ -1,0 +1,8 @@
+{
+  "build": {
+    "beforeDevCommand": "npm --prefix ../3d run dev -- --host 127.0.0.1 --port 5174 --strictPort",
+    "devUrl": "http://127.0.0.1:5174",
+    "beforeBuildCommand": "npm --prefix ../3d run build:unified",
+    "frontendDist": "../dist-unified"
+  }
+}

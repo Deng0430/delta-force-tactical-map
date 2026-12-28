@@ -1,6 +1,7 @@
 package com.d4820.deltaforce.tacticalmap;
 
 import android.os.Bundle;
+import android.content.ComponentCallbacks2;
 import android.os.Build;
 import android.graphics.Color;
 import android.view.View;
@@ -40,6 +41,15 @@ public class MainActivity extends BridgeActivity {
         applyWebViewBackground();
         installWebContentLifecycleBridge();
         installSafeAreaBridge();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // UI_HIDDEN alone is not pressure: resume with the current view intact.
+        if (level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+                level < ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW || getBridge() == null) return;
+        getBridge().triggerWindowJSEvent("map-memory-pressure");
     }
 
     @Override

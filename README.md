@@ -10,7 +10,7 @@
 
 三角洲战术地图将地图信息、阶段据点、兵棋部署、行动路线和战术标注集中到一个工作台中，适用于战前规划、队伍分工、战术复盘和自定义模式配置。
 
-项目支持浏览器、Windows 桌面端和 Android 横屏端。正式版不依赖后端服务，编辑状态和战术方案默认保存在本地。
+项目支持 [2D 网页版](https://deng0430.github.io/delta-force-tactical-map/) 和 [Windows、Android 安装版](https://github.com/Deng0430/delta-force-tactical-map/releases/latest)。安装版可在同一份战术方案中切换 2D 与 3D。编辑状态和战术方案默认保存在本地，无须登录。
 
 ## 主要功能
 
@@ -26,8 +26,20 @@
 - 行动路线支持曲线、途经点、复制、反转、分支和执行成员设置。
 - 支持 Markdown 部署备注、HTML 战术板和原生战术数据包导入导出。
 - 提供模式配置器，可编辑阶段、区域、据点、复活点、地图道具和载具规则。
-- 内置各地图的胜者为王基础数据；天际港暂以对应端攻防数据的独立深复制作为底稿，待进一步适配。
+- 内置各地图的胜者为王基础数据，支持按地图、模式和游戏数据端独立配置。
 - 正式版和编辑器支持复制、粘贴、撤回、恢复、多选和快捷删除。
+
+## 0.3.0-beta.1 更新内容
+
+在 [GitHub Releases](https://github.com/Deng0430/delta-force-tactical-map/releases/tag/v0.3.0-beta.1) 下载 Windows x64 安装包或 Android APK。升级前建议先导出重要战术的原生数据包。
+
+- **2D / 3D 联动**：切换视图时同步地图中心、方向和缩放，共用兵棋、绘图、路线、阶段、回合和撤销记录。同一地图再次进入 3D 时优先复用已加载的场景。
+- **内置 9 张三维地图与 16 种载具模型**：堑壕战、攀升、临界点、风暴眼、天际港、烬区、断轨、断层、克劳狄斗兽场支持 3D。金字塔、乌姆斯运河、余震、摩格旧城区仍使用 2D。
+- **步行与飞行探索**：新增可收起的北向小地图、画质和地形高差设置。修复活动区拦截拖拽和滚轮、斜视拖动兵棋可能黑屏的问题。
+- **Android 触控**：支持双指缩放、旋转和调整俯仰，探索时可用摇杆移动。右侧操作键与备注、比例尺分开排列。
+- **游戏数据**：更新 PC 胜者为王的载具数量、次数和冷却，天际港仅在 S4 显示鱼鹰运输机航线。另更新手游攀升、堑壕战、烬区、断轨、断层和临界点的复活点、载具、道具及滑索等数据。
+
+三维场景是静态参考，不能据此保证游戏内的动态破坏状态、视线或通行性。切换游戏数据端不会更换三维模型，部分 2D 瓦片仍需联网。
 
 ## 0.2.1-beta.2 更新内容
 
@@ -99,7 +111,7 @@
 
 ## 胜者为王适配进度
 
-项目已固化原有地图的胜者为王基础数据，当前细节适配进度如下。新接入的天际港暂使用对应 PC／手游攻防数据的独立深复制，不代表胜者专属适配完成。
+下表记录各地图的核对进度。PC 与手游配置独立，部分载具规则和事件后区域仍待核实。
 
 | 地图 | 部署载具 | 刷新载具 | 区域适配 |
 | --- | --- | --- | --- |
@@ -114,7 +126,7 @@
 | 堑壕 | 攻：完成<br>防：完成 | 攻：完成<br>防：完成 | 攻：完成<br>防：完成 |
 | 运河 | 攻：完成<br>防：ABC 完成，D 无 | 攻：完成<br>防：完成 | 攻：大事件<br>防：大事件 |
 | 余震 | 攻：ABCD1 完成，D2 无<br>防：ABD2 完成，CD1 无 | 攻：完成<br>防：完成 | 攻：完成<br>防：完成 |
-| 天际港 | 暂用对应端攻防底稿 | 暂无胜者专属规则 | 暂用对应端攻防底稿 |
+| 天际港 | PC：更新 S1–S3，S4 无基地载具 | PC：补充抢滩艇等，S4 显示运输机航线 | PC：已接入 S4，大事件后活动区待核实 |
 
 说明：“完成”表示当前进度表中的对应项目已经核对；“未标注”表示原进度表为空，不直接等同于未适配；“大事件”和“修改”表示仍有专项内容需要处理。临界点涉及的大事件不影响刷新载具、据点及占领区、攻守活动区等当前适配内容，因此计为完整适配。
 
@@ -122,59 +134,13 @@
 
 ### Web 与 Windows
 
-支持鼠标、右键、滚轮和键盘快捷键，适合完整战术编辑和地图配置。
-
-本地运行环境要求：Node.js 20.19+ 或 22.12+，npm 10+。
-
-```bash
-npm install
-npm run dev
-```
-
-浏览器访问 `http://127.0.0.1:5173`。Windows 用户也可以双击 `start-server.bat`。
-
-Electron 开发模式：
-
-```bash
-npm run dev
-npm run electron:dev
-```
-
-构建 Windows x64 安装包：
-
-```bash
-npm run build:win
-```
-
-Windows 发布安装包使用英文文件名：
-
-```text
-release/deltaforce-tactical-map-0.2.0-setup.exe
-```
+- [网页版](https://deng0430.github.io/delta-force-tactical-map/) 直接使用 2D 工作台，无须安装。
+- Windows 用户在 [最新版下载页](https://github.com/Deng0430/delta-force-tactical-map/releases/latest) 选择以 `webview2-setup.exe` 结尾的 x64 安装包。首次安装若缺少 WebView2 运行库，需要联网获取。
+- 在已支持地图上点击工具栏的 **3D**，打开旁边的设置进入步行探索。左键锁定视角，右键或 Esc 释放鼠标。WASD 移动，Shift 加速，空格跳跃，双击空格切换飞行。飞行时用 E / Q 升降。
 
 ### Android
 
-Android 版本固定横屏运行，支持沉浸式全屏、挖孔屏和圆角屏。兵棋、路线和绘制工具均已针对触控操作调整。
-
-Android 应用界面保持中文，发布 APK 使用英文文件名：
-
-```text
-release/deltaforce-tactical-map-0.2.0-android-debug.apk
-```
-
-Android 构建需要 Java 21、Android Studio 和 Android SDK 36：
-
-```powershell
-npm run android:sync
-cd android
-.\gradlew.bat assembleDebug
-```
-
-使用 Android Studio 打开工程：
-
-```bash
-npm run android:open
-```
+选择以 `android-debug.apk` 结尾的安装包（debug 签名），横屏使用。战术视角下单指平移，双指捏合缩放、旋转调整朝向、同向上下滑动调整俯仰。步行和飞行时，左侧摇杆移动、滑动画面转向，右侧控制加速、跳跃或升降。低内存设备可在 3D 设置中选择「流畅」。
 
 ### 游戏数据端
 
@@ -195,23 +161,31 @@ Windows 和 Android 应用都可以自由查看 PC 游戏数据或手游数据�
 | `Shift+单击` | 列表连续选择 |
 | `Backspace` | 删除选中内容 |
 
-### 常用命令
+### 本地开发
+
+使用 Node.js 24，在仓库根目录运行：
+
+```bash
+npm ci --prefix apps/2d
+npm ci --prefix apps/3d
+npm run dev:2d
+```
 
 | 命令 | 用途 |
 | --- | --- |
-| `npm run dev` | 启动 Web 开发服务器 |
-| `npm run build` | 构建 Web 版本 |
-| `npm run preview` | 预览生产构建 |
-| `npm run electron:dev` | 启动 Electron 开发版 |
-| `npm run build:win` | 构建 Windows 安装包 |
-| `npm run android:sync` | 构建并同步 Android 工程 |
-| `npm run android:open` | 使用 Android Studio 打开工程 |
+| `npm run dev:2d` | 启动 2D 工作台，默认端口 5173 |
+| `npm run dev:3d` | 启动 2D / 3D 工作台，默认端口 5174 |
+| `npm run build:pages` | 构建 2D 网页版 |
+| `npm run build:3d` | 构建统一工作台，无模型时保留 2D |
+| `npm run check:assets` | 校验本地三维运行资源 |
+| `npm run build:win` | 构建 Windows WebView2 安装包 |
+| `npm run build:android` | 构建 Android APK |
+
+**源码仓库不包含三维场景包**。仅使用源码时，缺少模型的地图不会启用 3D。完整安装包需要另行准备有权使用的场景资源，两个平台应依次构建。详见[统一版构建和验收](docs/unified-release.md)。
 
 ### 数据存储
 
-- Web 数据保存在浏览器本地存储中。
-- Windows 桌面版数据保存在 Electron 用户数据目录中。
-- 卸载程序默认保留用户数据，重新安装后可以继续使用已有方案。
+网页版、Windows WebView2 和 Android 分别使用本地存储，不会通过账号同步。换设备、从旧 Electron 版迁移或卸载前，请先导出原生战术数据包，在新环境中导入。
 
 ## 社区衍生版本
 
@@ -225,10 +199,10 @@ Windows 和 Android 应用都可以自由查看 PC 游戏数据或手游数据�
 
 ## 技术栈
 
-React、TypeScript、Vite、Leaflet、Electron、Capacitor Android。
+React、TypeScript、Vite、Leaflet、Three.js、Tauri + WebView2、Capacitor Android。
 
 ## 版权与声明
 
-**素材授权**：本项目原创源代码采用 [MIT License](./LICENSE) 发布。项目中使用的《三角洲行动》游戏名称、地图瓦片、干员图像、载具图标及其他第三方素材，不在本项目的 MIT 授权范围内，相关权利归各自权利人所有。第三方在部署、分发或运营衍生项目时，如继续使用这些素材，应遵守适用法律和权利人的规则；依法需要授权的，应在使用前自行取得相应授权。开源代码许可不等于素材使用许可。
+**素材授权**：本项目原创源代码采用 [MIT License](./LICENSE) 发布。项目中使用的《三角洲行动》游戏名称、地图瓦片、三维模型、贴图、干员图像、载具图标及其他第三方素材，不在本项目的 MIT 授权范围内，相关权利归各自权利人所有。第三方在部署、分发或运营衍生项目时，如继续使用这些素材，应遵守适用法律和权利人的规则；依法需要授权的，应在使用前自行取得相应授权。开源代码许可不等于素材使用许可。
 
 本项目不代表或冒充官方产品。

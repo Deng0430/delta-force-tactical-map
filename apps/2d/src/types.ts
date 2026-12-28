@@ -217,7 +217,7 @@ export interface ModeDeployVehicle {
   num: number
   /** 累计部署次数（包含首次部署）；旧配置未填写时默认为 1。 */
   deployCount?: number
-  /** false：来源未启用这套次数限制，显示待确认，不把兼容默认 1 当作资源上限。 */
+  /** false：无明确次数上限；已核对的入口显示「可重复」，其他显示「待确认」。 */
   deployCountKnown?: boolean
   /** 载具生成位的地图坐标，按同时部署的槽位顺序排列。 */
   deployPositions?: [number, number][]
@@ -351,7 +351,7 @@ export interface GameModeProfile {
 }
 
 export interface ModeConfigStore {
-  version: 74
+  version: 83
   activeModeId: string
   profiles: GameModeProfile[]
 }
@@ -438,6 +438,7 @@ export interface TextStyleProps {
 
 /** 2D-only overlays retain their existing persisted flags. */
 export interface LayerVisibility extends SharedLayerVisibility {
+  ospreyFlight: boolean
   /** 地图的室内剖切图，独立于据点、区域与道具开关。 */
   interiors: boolean
 }

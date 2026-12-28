@@ -45,6 +45,8 @@ import {
 } from '../utils/modeConfigStorage'
 import ModeConfigEditor from './ModeConfigEditor'
 import ModeConfigLayer from './ModeConfigLayer'
+import OspreyFlightLayer from './OspreyFlightLayer'
+import { ospreyAtStage, skyportOspreyFor } from '../config/skyportOsprey'
 import ModeAssetPalette, { readModePaletteAsset, type ModePaletteAsset } from './ModeAssetPalette'
 import ShortcutHelp from './ShortcutHelp'
 import { platform } from '../platform'
@@ -208,7 +210,7 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
   const [mobileMultiSelect, setMobileMultiSelect] = useState(false)
   const [mobileClipboardReady, setMobileClipboardReady] = useState(false)
   const [mobileDialog, setMobileDialog] = useState<ModeMobileDialog | null>(null)
-  const [elementVisibility, setElementVisibility] = useState({ zones: true, spawns: true, objectives: true, props: true, vehicleRefresh: true, spawnAnnotations: true, pointAnnotations: true })
+  const [elementVisibility, setElementVisibility] = useState({ zones: true, spawns: true, objectives: true, props: true, vehicleRefresh: true, ospreyFlight: true, spawnAnnotations: true, pointAnnotations: true })
   const [measuring, setMeasuring] = useState(false)
   const exitMeasurement = useCallback(() => setMeasuring(false), [])
   const [showInfantryReference, setShowInfantryReference] = useState(false)
@@ -366,7 +368,9 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
   const previousEditorContextRef = useRef(editorContextKey)
   const hasCurrentStage = mapConfig.stages.some((stage) => stage.id === session.stageId)
 
-  useEffect(() => saveModeConfigStore(store), [store])
+  useEffect(() => {
+    if (!saveModeConfigStore(store)) setSyncStatus('未保存：请检查存储空间或存档版本。请先导出配置备份。')
+  }, [store])
 
   useEffect(() => {
     if (!openContextMenu) return
@@ -1157,7 +1161,10 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
     }
     const nextStore = { ...store, activeModeId: profile.id }
     setStore(nextStore)
-    publishModeConfigStore(nextStore)
+    if (!publishModeConfigStore(nextStore)) {
+      setSyncStatus('未同步：请检查存储空间或存档版本。请先导出配置备份。')
+      return
+    }
     const officialWindow = platform.focusParentOrOpen('/', { target: 'deltaforce-map-tools-official' })
     officialWindow?.focus()
     setSyncStatus(`已同步并刷新正式版 · ${editorDataPlatform === 'pc' ? 'PC端' : '移动端'} ${config.name} ${mapConfig.stages.length} 个阶段`)
@@ -1166,6 +1173,8 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
   }, [config.name, editorDataPlatform, embedded, mapConfig.stages.length, profile.id, returnToTactical, setStore, store])
 
   if (!config || !profile) return null
+  const ospreyFlight = ospreyAtStage(skyportOspreyFor(mapId, editorDataPlatform, profile.id), session.stageId)
+  const layerOptions = ospreyFlight ? [...EDITOR_LAYER_OPTIONS, ['ospreyFlight', '鱼鹰航线'] as const] : EDITOR_LAYER_OPTIONS
 
   const exportCurrentMap = () => {
     try {
@@ -1216,7 +1225,7 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
         <details className="mode-workbench-layers" name="editor-toolbar-menus">
           <summary aria-label="地图分层" title="地图分层"><i className="fa-solid fa-layer-group" aria-hidden="true" /><span>地图分层</span></summary>
           <div>
-            {EDITOR_LAYER_OPTIONS.map(([key, label]) => (
+            {layerOptions.map(([key, label]) => (
               <Checkbox key={key} className="mode-toolbar-layer-toggle" checked={elementVisibility[key]} label={label}
                 onChange={(visible) => setElementVisibility((current) => ({ ...current, [key]: visible }))} />
             ))}
@@ -1294,7 +1303,7 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
             </div>
             <strong className="mode-mobile-more-title">元素显示</strong>
             <div className="mode-mobile-more-grid visibility">
-              {EDITOR_LAYER_OPTIONS.map(([key, label]) => (
+              {layerOptions.map(([key, label]) => (
                 <button type="button" key={key} className={elementVisibility[key] ? 'active' : ''} aria-pressed={elementVisibility[key]} onClick={() => setElementVisibility((current) => ({ ...current, [key]: !current[key] }))}><i className={`fa-solid ${elementVisibility[key] ? 'fa-eye' : 'fa-eye-slash'}`} aria-hidden="true" /><span>{label}</span></button>
               ))}
             </div>
@@ -1380,6 +1389,7 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
             surfaceManifestUrl={surfaceModelManifestForBasemap(config.id, config.tileUrl)} onExit={exitMeasurement} />
           {infantryReference && infantryReference.groups.length > 0 ? <ModeEditorInfantryPreview groups={infantryReference.groups} view={view} /> : null}
           <KeyboardMapPan />
+          {ospreyFlight && elementVisibility.ospreyFlight && <OspreyFlightLayer flight={ospreyFlight} interactive={false} />}
           <ModeConfigLayer
             config={mapConfig}
             stageId={session.stageId}
@@ -1414,6 +1424,7 @@ export default function ModeConfigWorkbench({ embedded }: { embedded?: EmbeddedM
         </MapContainer>
 
         <ModeConfigEditor
+          mobileGameData={editorDataPlatform === 'mobile'}
           mapId={mapId}
           mapName={config.name}
           stageOptions={mapConfig.stages}

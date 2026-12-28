@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => ({
       '@tiptap/starter-kit',
       'html-to-image',
       '@tauri-apps/api/core',
+      '@capacitor/core',
       '@capacitor/filesystem',
       '@capacitor/share',
     ],

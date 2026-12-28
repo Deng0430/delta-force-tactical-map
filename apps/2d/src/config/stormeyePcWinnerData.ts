@@ -1,7 +1,8 @@
 import type { ModeDeployVehicle, ModeMapOverride, ModeMapProp, ModeSpawnPoint, VehicleSpawnerInfo } from '../types'
 import snapshot from './stormeyePcWinnerData.json'
 
-export const STORMEYE_PC_WINNER_NOTE = '2026-11-13 风暴眼PC胜者MapID608：同步5阶段、7据点、26个基地Hub与22个活动/占领区域；按明确Hub引用同步部署车型与生成位，保留现有CD、并发数量及部署次数。9组兵力条件去重，修正三处山猫车型，A180/A140拆分刷新位置。B140突击车规则已核对，但主/子关卡未找到生成器，位置沿用原标注；静态资源不代表线上服务器最终覆盖。'
+const previousMapNote = '2026-11-13 风暴眼PC胜者MapID608：同步5阶段、7据点、26个基地Hub与22个活动/占领区域；按明确Hub引用同步部署车型与生成位，保留现有CD、并发数量及部署次数。9组兵力条件去重，修正三处山猫车型，A180/A140拆分刷新位置。B140突击车规则已核对，但主/子关卡未找到生成器，位置沿用原标注；静态资源不代表线上服务器最终覆盖。'
+export const STORMEYE_PC_WINNER_NOTE = '风暴眼 PC 胜者为王：5 个阶段、7 个据点，29 项基地部署、9 条条件刷新规则。战斗机和摩托艇可重复部署，山猫按攻方兵力条件刷新。'
 const copy = (points: number[][]): [number, number][] => points.map(([lat, lng]) => [lat, lng])
 const same = (a: unknown, b: unknown) => JSON.stringify(a, canonical) === JSON.stringify(b, canonical)
 function canonical(_key: string, value: unknown): unknown {
@@ -136,6 +137,36 @@ export function withStormeyePcWinnerData(current: ModeMapOverride): ModeMapOverr
   }
   const notes = current.notes.split('\n').includes(STORMEYE_PC_WINNER_NOTE) ? current.notes
     : [current.notes, STORMEYE_PC_WINNER_NOTE].filter(Boolean).join('\n')
-  const next = { ...current, zones, objectives, spawns, props, notes, vehicleRefreshPoints, vehicleRefreshRules: rules }
+  const next = withStormeyePcDeploymentReview({ ...current, zones, objectives, spawns, props, notes, vehicleRefreshPoints, vehicleRefreshRules: rules })
   return same(next, current) ? current : { ...next, updatedAt: Date.now() }
+}
+
+/** v77 仅校正原有 PC 胜者基地载具的旧默认值，保留用户编辑、删除及全部条件刷新规则。 */
+export function withStormeyePcDeploymentReview(current: ModeMapOverride): ModeMapOverride {
+  if (current.mapId !== 'stormeye') return current
+  const spawns = current.spawns.map(spawn => {
+    const deployVehicles = spawn.deployVehicles.map(vehicle => {
+      const info = vehicle.clientSpawner
+      if (info?.platform !== 'pc' || info.mapId !== 608 || info.section !== 'standard') return vehicle
+      const entry = snapshot.deployments.find(d => d.spawnUid === spawn.uid && d.stageId === spawn.stageId
+        && d.side === spawn.side && d.vehicle.icon === vehicle.icon)
+      if (!entry) return vehicle
+      const source = entry.vehicle.clientSpawner
+      if (source.vehicleId !== info.vehicleId || !same(source.sectorIndices, info.sectorIndices)
+        || !same(source.spawnerIds, info.spawnerIds)) return vehicle
+      const updateCd = vehicle.cooldownKnown !== false && vehicle.cd === (entry.legacyVehicle?.cd ?? entry.previousCd)
+        && vehicle.cd !== entry.vehicle.cd
+      const updateCount = vehicle.deployCountKnown === undefined && (vehicle.deployCount ?? 1) === 1
+        && (entry.vehicle.deployCount !== 1 || entry.vehicle.deployCountKnown === false)
+      if (!updateCd && !updateCount) return vehicle
+      return { ...vehicle, ...(updateCd ? { cd: entry.vehicle.cd } : {}),
+        ...(updateCount ? { deployCount: entry.vehicle.deployCount,
+          ...(entry.vehicle.deployCountKnown === false ? { deployCountKnown: false } : {}) } : {}) }
+    })
+    return deployVehicles.some((v, index) => v !== spawn.deployVehicles[index]) ? { ...spawn, deployVehicles } : spawn
+  })
+  const notes = current.notes.split('\n').map(line => line === previousMapNote ? STORMEYE_PC_WINNER_NOTE : line)
+    .filter((line, i, lines) => line !== STORMEYE_PC_WINNER_NOTE || i === lines.indexOf(line)).join('\n')
+  return notes !== current.notes || spawns.some((spawn, i) => spawn !== current.spawns[i])
+    ? { ...current, spawns, notes, updatedAt: Date.now() } : current
 }

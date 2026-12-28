@@ -25,6 +25,7 @@ import type {
 } from './types'
 import { MAPS, MAP_BY_ID } from './config/maps'
 import { mapConfigForStage } from './config/stageBasemaps'
+import { ospreyAtStage, skyportOspreyFor } from './config/skyportOsprey'
 import { APP_STORAGE_VERSION, applyTacticalBucket, buildingsBucketOf, createEmptyMapState, createTacticalRound, fieldSupportsBucketOf, loadState, saveState, snapshotTacticalBucket, syncActiveTacticalBucket, tacticalBucketKey, tacticalContextKey, tacticalStorage, vehiclesBucketOf, operatorsBucketOf, connectionsBucketOf, teamsBucketOf, routesBucketOf, wargameOf } from './utils/storage'
 import { emptyGeoJson, genUid } from './utils/geo'
 import { buildTacticalHtml, downloadText } from './utils/exportTactical'
@@ -46,7 +47,7 @@ import EmbeddedModeEditorFrame, { type ModeEditorContext, type ModeEditorReturnA
 import LeftPanel from '@deltaforce/ui/LeftPanel'
 import WargamePanel from './components/WargamePanel'
 import { Checkbox } from '@deltaforce/ui/icons'
-import MapView from './components/MapView'
+import FlatMapView, { type MapViewProps } from './components/MapView'
 import MapRegionErrorBoundary from './components/MapRegionErrorBoundary'
 import RuntimeDataNotice from './components/RuntimeDataNotice'
 import AppUpdateCheck from './components/AppUpdateCheck'
@@ -222,7 +223,17 @@ function routeAndDescendantIds(routes: TacticalRoute[], uid: string): Set<string
   return ids
 }
 
-export default function App() {
+/** The host owns all editing and history. A renderer only supplies a viewport
+ * and optional chrome; the standalone build never imports its dependencies. */
+export interface MapRendererExtension {
+  Workspace: React.ComponentType<MapViewProps>
+  ViewSwitch: React.ComponentType<{ mapId: string }>
+  settingsHost: React.ReactNode
+  supports: (mapId: string) => boolean
+}
+
+export default function App({ renderer }: { renderer?: MapRendererExtension } = {}) {
+  const MapView = renderer?.Workspace ?? FlatMapView
   const device = useDeviceType()
   const cinematicDemoParams = useMemo(() => new URLSearchParams(window.location.search), [])
   const isCinematicDemoFrame = cinematicDemoParams.get('cinematicDemoFrame') === '1'
@@ -436,6 +447,7 @@ export default function App() {
       spawnAnnotations: cinematicLayoutPreset === 'backdrop' || isCinematicMobileFrame ? false : persisted?.ui?.layers?.spawnAnnotations ?? true,
       zones: cinematicLayoutPreset === 'platformCompare' ? true : cinematicLayoutPreset === 'backdrop' || isCinematicMobileFrame ? false : persisted?.ui?.layers?.zones ?? true,
       vehicleRefresh: persisted?.ui?.layers?.vehicleRefresh ?? true,
+      ospreyFlight: persisted?.ui?.layers?.ospreyFlight ?? true,
       interiors: persisted?.ui?.layers?.interiors ?? true,
     } as LayerVisibility,
     interiorVis: persisted?.ui?.interiorVis ?? {},
@@ -522,6 +534,8 @@ export default function App() {
     [activeModeProfile, gameDataPlatform, mapId],
   )
   const activeOfficialModeMap = activeRuntimeMode?.map ?? null
+  const mapFlight = renderer ? null : skyportOspreyFor(mapId, gameDataPlatform, activeModeId)
+  const stageFlight = ospreyAtStage(mapFlight, activeModeStageId)
   const activeModeIssues = activeRuntimeMode?.issues ?? []
   const pointPanelStages = activeOfficialModeMap?.stages.length ? activeOfficialModeMap.stages : stages
   const pointPanelStageIndex = activeOfficialModeMap?.stages.length
@@ -945,6 +959,11 @@ export default function App() {
     const profile = edited.profiles.find((item) => item.id === activeModeId)
     const nextModeId = profile?.id ?? (edited.profiles.some((item) => item.id === 'attack-defense') ? 'attack-defense' : edited.profiles[0]?.id ?? 'attack-defense')
     const nextStore = { ...edited, activeModeId: nextModeId }
+    const saved = action === 'apply' ? publishModeConfigStore(nextStore) : saveModeConfigStore(nextStore)
+    if (!saved && action === 'apply') {
+      window.alert('未同步：请检查存储空间或存档版本。请先导出配置备份。')
+      return
+    }
     if (profile && activeModeStageId) {
       const stagedMap = modeMapsForPlatform(profile, gameDataPlatform)[mapId]
       const stageExists = stagedMap?.stages.some((stage) => stage.id === activeModeStageId)
@@ -967,8 +986,6 @@ export default function App() {
         setModeStageSelection((current) => ({ ...current, [activeTacticalContextKey]: fallbackStage }))
       }
     }
-    if (action === 'apply') publishModeConfigStore(nextStore)
-    else saveModeConfigStore(nextStore)
     setModeStore(nextStore)
     setDeleteSelCount(0)
     mapRef.current = null
@@ -1783,17 +1800,18 @@ export default function App() {
         }
         next.propVis = nextPropVis
       }
-      // “据点与防线”总开关联动三个子图层。
+      // “据点与防线”总开关联动全部子图层。
       if (key === 'points') {
         next.layers.pointsLabels = value
         next.layers.pointAnnotations = value
         next.layers.pointsCapture = value
         next.layers.pointsFrontline = value
+        next.layers.zones = value
       }
       // 父项关闭后仍允许直接开启任一子项；开启子项时同步恢复父图层。
       if (
         value &&
-        (key === 'pointsLabels' || key === 'pointAnnotations' || key === 'pointsCapture' || key === 'pointsFrontline')
+        (key === 'pointsLabels' || key === 'pointAnnotations' || key === 'pointsCapture' || key === 'pointsFrontline' || key === 'zones')
       ) {
         next.layers.points = true
       }
@@ -3118,6 +3136,9 @@ export default function App() {
         fieldSupports: fieldSupportsBucketOf(source)[view],
         skillActions: source.skillActions ?? [],
         showProps: ui.layers.props,
+        ospreyFlight: ui.layers.ospreyFlight && mapFlight && (stageMode === 'all'
+          ? snapshots?.some(snapshot => snapshot.stageId === mapFlight.stageId)
+          : stageMode === 'current' && stageId === mapFlight.stageId) ? mapFlight : null,
         showInteriors: ui.layers.interiors,
         interiorVis: ui.interiorVis,
         propVis: ui.propVis,
@@ -3131,7 +3152,7 @@ export default function App() {
       if (!isBeginnerDemo) downloadText(filename, html)
       return { filename, html }
     },
-    [isBeginnerDemo, mapId, config, view, activeModeStageId, activeOfficialModeMap, capturedStageIndex, stages, platformProps, ui.layers.props, ui.layers.interiors, ui.interiorVis, ui.propVis],
+    [isBeginnerDemo, mapId, config, view, activeModeStageId, activeOfficialModeMap, capturedStageIndex, stages, platformProps, mapFlight, ui.layers.ospreyFlight, ui.layers.props, ui.layers.interiors, ui.interiorVis, ui.propVis],
   )
 
   const handleOperatorSkillUse = useCallback(
@@ -3884,6 +3905,7 @@ export default function App() {
         maps={MAPS}
         interaction={platform.kind === 'android' ? 'android' : 'standard'}
         onFullscreen={() => void platform.toggleFullscreen()}
+        showThreeShortcuts={renderer?.supports(mapId)}
         mapId={mapId}
         onMapId={setMapId}
         gameDataPlatform={gameDataPlatform}
@@ -3918,8 +3940,11 @@ export default function App() {
         onOpenTactical={() => setTacticalOpen(true)}
         cinematicModeSwitch={isCinematicModeSwitch}
         cinematicInitiallyCollapsed={isCinematicObjectiveStates || isCinematicActionSequence}
-      />
+      >
+        {renderer && <renderer.ViewSwitch mapId={mapId} />}
+      </Toolbar>
       <div className="main">
+        {renderer?.settingsHost}
         {isCinematicLayerTour && <div className="cinematic-stage-indicator"><small>当前阶段</small><b>S1 · 外围争夺</b></div>}
         <LeftPanel
           open={ui.paletteOpen}
@@ -3935,43 +3960,47 @@ export default function App() {
           onMapMarkerScaleChange={(mapMarkerScale) => setUi((current) => ({ ...current, mapMarkerScale }))}
           sections={ui.sections}
           onSectionChange={(key, open) => setUi((u) => ({ ...u, sections: { ...u.sections, [key]: open } }))}
-          layerExtensions={interiorOverlays.length > 0 && (
-            <div className="layer-group">
-              <div className="layer-group-head">
-                <Checkbox
-                  checked={ui.layers.interiors}
-                  onChange={(value) => handleLayerChange('interiors', value)}
-                  label="室内图层"
-                />
-                <button
-                  type="button"
-                  className={`layer-group-toggle ${ui.sections.interiors ? 'open' : ''}`}
-                  onClick={() => setUi((u) => ({ ...u, sections: { ...u.sections, interiors: !u.sections.interiors } }))}
-                  title={ui.sections.interiors ? '收起室内图层' : '展开室内图层'}
-                  aria-expanded={ui.sections.interiors}
-                >
-                  <span className="caret" aria-hidden="true" />
-                </button>
-              </div>
-              {ui.sections.interiors && (
-                <div className="prop-type-list">
-                  {interiorOverlays.map((overlay) => (
-                    <Checkbox
-                      key={overlay.id}
-                      className="prop-type"
-                      checked={ui.interiorVis[overlay.id] ?? overlay.defaultVisible ?? true}
-                      disabled={!ui.layers.interiors}
-                      onChange={(value) => setUi((u) => ({
-                        ...u,
-                        interiorVis: { ...u.interiorVis, [overlay.id]: value },
-                      }))}
-                      label={overlay.label}
-                    />
-                  ))}
+          layerExtensions={<>
+            {stageFlight && <Checkbox checked={ui.layers.ospreyFlight}
+              onChange={(value) => handleLayerChange('ospreyFlight', value)} label="鱼鹰航线" />}
+            {interiorOverlays.length > 0 && (
+              <div className="layer-group">
+                <div className="layer-group-head">
+                  <Checkbox
+                    checked={ui.layers.interiors}
+                    onChange={(value) => handleLayerChange('interiors', value)}
+                    label="室内图层"
+                  />
+                  <button
+                    type="button"
+                    className={`layer-group-toggle ${ui.sections.interiors ? 'open' : ''}`}
+                    onClick={() => setUi((u) => ({ ...u, sections: { ...u.sections, interiors: !u.sections.interiors } }))}
+                    title={ui.sections.interiors ? '收起室内图层' : '展开室内图层'}
+                    aria-expanded={ui.sections.interiors}
+                  >
+                    <span className="caret" aria-hidden="true" />
+                  </button>
                 </div>
-              )}
-            </div>
-          )}
+                {ui.sections.interiors && (
+                  <div className="prop-type-list">
+                    {interiorOverlays.map((overlay) => (
+                      <Checkbox
+                        key={overlay.id}
+                        className="prop-type"
+                        checked={ui.interiorVis[overlay.id] ?? overlay.defaultVisible ?? true}
+                        disabled={!ui.layers.interiors}
+                        onChange={(value) => setUi((u) => ({
+                          ...u,
+                          interiorVis: { ...u.interiorVis, [overlay.id]: value },
+                        }))}
+                        label={overlay.label}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>}
         >
           <WargamePanel
             mapId={mapId}
@@ -4053,6 +4082,7 @@ export default function App() {
           capturedStageIndex={capturedStageIndex}
           selectedPoint={selectedPoint}
           layers={ui.layers}
+          ospreyFlight={ui.layers.ospreyFlight ? stageFlight : null}
           interiorOverlays={ui.layers.interiors ? interiorOverlays.filter((overlay) => ui.interiorVis[overlay.id] ?? overlay.defaultVisible ?? true) : []}
           propVis={ui.propVis}
           draw={ui.draw}

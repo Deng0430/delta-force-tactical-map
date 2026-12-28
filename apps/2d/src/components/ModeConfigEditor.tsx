@@ -17,7 +17,7 @@ import type {
 } from '../types'
 import { genUid } from '../utils/geo'
 import { DEPLOY_VEHICLE_CATALOG, type DeployVehicleEntry } from '../config/deployVehicles'
-import { normalizeDeploymentCount } from '../utils/deployVehicleCounts'
+import { hasConfirmedDeployment, hasConfirmedRepeatDeployment, mobileLimitDisabled, normalizeDeploymentCount } from '../utils/deployVehicleCounts'
 import { airSupplyHeightLabel } from '../utils/airSupply'
 import { POINT_ICON_BASE } from '../config/points'
 import { refreshTriggerLabel, vehicleRefreshRuleSignature } from '../utils/vehicleRefreshRules'
@@ -67,6 +67,8 @@ const PROP_OPTIONS = [
   { name: '滑索', icon: 'q_hs' },
   { name: '电梯', icon: 'q_dt' },
 ] as const
+
+const MOBILE_PROP_OPTIONS = [...PROP_OPTIONS, { name: '火神炮', icon: 'q_hsp' }] as const
 
 function copiedZoneName(zones: ModeZone[], targetStageId: string, sourceName: string): string {
   const names = new Set(zones.filter((zone) => zone.stageId === targetStageId).map((zone) => zone.name))
@@ -124,11 +126,11 @@ function CommitTextarea({ value, onCommit, placeholder, rows = 2 }: { value: str
   )
 }
 
-function DeployNumberInput({ value, min, whole, allowUnknown, onCommit }: {
+function DeployNumberInput({ value, min, whole, emptyLabel, onCommit }: {
   value: number | null
   min: number
   whole?: boolean
-  allowUnknown?: boolean
+  emptyLabel?: string
   onCommit: (value: number | null) => void
 }) {
   const [draft, setDraft] = useState(value == null ? '' : String(value))
@@ -138,13 +140,15 @@ function DeployNumberInput({ value, min, whole, allowUnknown, onCommit }: {
     setInvalid(false)
   }, [value])
   return <input type="number" min={min} step={whole ? 1 : 'any'} value={draft}
-    placeholder={allowUnknown ? '待核实' : undefined} aria-invalid={invalid || undefined}
+    placeholder={emptyLabel} aria-invalid={invalid || undefined}
     title={invalid ? (whole ? `请输入不小于 ${min} 的整数` : `请输入不小于 ${min} 的数值`) : undefined}
     onChange={(event) => { setDraft(event.target.value); setInvalid(false) }}
     onBlur={(event) => {
-      if (allowUnknown && !event.currentTarget.validity.badInput && draft === '' && value == null) return
+      if (emptyLabel && !event.currentTarget.validity.badInput && draft === '') {
+        if (value != null) onCommit(null)
+        return
+      }
       const parsed = finiteMapNumber(draft)
-      if (allowUnknown && !event.currentTarget.validity.badInput && draft === '') { onCommit(null); return }
       if (parsed == null || parsed < min || (whole && !Number.isInteger(parsed))) {
         setInvalid(true)
         return
@@ -187,6 +191,7 @@ function DeployPositionsEditor({ vehicle, onCommit }: {
 }
 
 interface ModeConfigEditorProps {
+  mobileGameData?: boolean
   mapId: string
   mapName: string
   stageOptions: { id: string; label: string }[]
@@ -218,6 +223,7 @@ interface ModeConfigEditorProps {
 }
 
 export default function ModeConfigEditor({
+  mobileGameData,
   mapId,
   mapName,
   stageOptions,
@@ -244,6 +250,7 @@ export default function ModeConfigEditor({
   collapsed,
   onToggleCollapsed,
 }: ModeConfigEditorProps) {
+  const propOptions = mobileGameData ? MOBILE_PROP_OPTIONS : PROP_OPTIONS
   const copyZoneStageRef = useRef<HTMLSelectElement>(null)
   const selectedZone =
     session.selected?.kind === 'zone'
@@ -866,12 +873,19 @@ export default function ModeConfigEditor({
                       <header><img src={publicPath(vehicle.iconUrl)} alt="" /><strong>{vehicle.name}</strong></header>
                       <label title={vehicle.cooldownKnown === false ? '有效冷却待核实，可手动填写'
                         : vehicle.clientSpawner?.cooldownStatus === 'template-unresolved' ? '公共模板的 CD 待核实'
+                        : hasConfirmedDeployment(vehicle.clientSpawner) ? '冷却时间（秒），可手动修改'
                         : vehicle.clientSpawner ? '静态模板配置值。在线对局冷却待核实' : undefined}>CD
-                        <DeployNumberInput min={0} allowUnknown value={vehicle.cooldownKnown === false ? null : vehicle.cd} onCommit={(cd) => replaceDeployVehicle(index, cd == null ? { cooldownKnown: false } : { cd, cooldownKnown: true })} />
+                        <DeployNumberInput min={0} emptyLabel="待核实" value={vehicle.cooldownKnown === false ? null : vehicle.cd} onCommit={(cd) => replaceDeployVehicle(index, cd == null ? { cooldownKnown: false } : { cd, cooldownKnown: true })} />
                       </label>
                       <label title="可部署的载具数量">数量<DeployNumberInput min={1} whole value={vehicle.num} onCommit={(num) => { if (num != null) replaceDeployVehicle(index, { num }) }} /></label>
-                      <label className="deploy-count" title="累计部署次数，包含首次部署；留空表示待核实。">部署次数
-                        <DeployNumberInput min={1} whole allowUnknown value={vehicle.deployCountKnown === false ? null : normalizeDeploymentCount(vehicle.deployCount)}
+                      <label className="deploy-count" title={mobileLimitDisabled(vehicle.clientSpawner)
+                        ? '手游配置未启用限次；填写数字可指定包含首次部署的累计次数。'
+                        : hasConfirmedRepeatDeployment(vehicle.clientSpawner)
+                        ? '留空表示可重复部署；填写数字可指定包含首次部署的累计次数。'
+                        : '累计部署次数，包含首次部署；留空表示待核实。'}>部署次数
+                        <DeployNumberInput min={1} whole emptyLabel={mobileLimitDisabled(vehicle.clientSpawner) ? '未限次' :
+                          hasConfirmedRepeatDeployment(vehicle.clientSpawner) ? '可重复' : '待核实'}
+                          value={vehicle.deployCountKnown === false ? null : normalizeDeploymentCount(vehicle.deployCount)}
                           onCommit={(deployCount) => replaceDeployVehicle(index, deployCount == null ? { deployCountKnown: false } : { deployCount, deployCountKnown: true })} />
                       </label>
                       <label className="check"><TacticalCheckbox checked={vehicle.allowTeammate} onChange={(allowTeammate) => replaceDeployVehicle(index, { allowTeammate })} />友方可用</label>
@@ -913,7 +927,7 @@ export default function ModeConfigEditor({
           <div className="mode-config-properties-title">{selectedProp.zipline ? mapPropZiplineLabel(selectedProp) : '地图道具属性'}</div>
           <PermissionControl value={selectedProp.verification} onChange={(verification) => replaceProp(selectedProp.uid, { verification })} />
           <fieldset disabled={selectedProp.verification === 'confirmed'}>
-            <label className="mode-config-field"><span>类型</span><select disabled={Boolean(selectedProp.zipline)} value={`${selectedProp.name}:${selectedProp.icon}`} onChange={(event) => { const option = PROP_OPTIONS.find((item) => `${item.name}:${item.icon}` === event.target.value); if (option) replaceProp(selectedProp.uid, { name: option.name, icon: option.icon, airSupply: option.name === '空中载具补给站' ? selectedProp.airSupply : undefined }) }}>{PROP_OPTIONS.map((item) => <option key={item.name} value={`${item.name}:${item.icon}`}>{item.name}</option>)}</select></label>
+            <label className="mode-config-field"><span>类型</span><select disabled={Boolean(selectedProp.zipline)} value={`${selectedProp.name}:${selectedProp.icon}`} onChange={(event) => { const option = propOptions.find((item) => `${item.name}:${item.icon}` === event.target.value); if (option) replaceProp(selectedProp.uid, { name: option.name, icon: option.icon, airSupply: option.name === '空中载具补给站' ? selectedProp.airSupply : undefined }) }}>{propOptions.map((item) => <option key={item.name} value={`${item.name}:${item.icon}`}>{item.name}</option>)}</select></label>
             {selectedProp.name === '空中载具补给站' ? <label className="mode-config-field"><span>高度（米）</span><input type="number" step="0.1" placeholder="PC 世界坐标 Z" title={airSupplyHeightLabel(selectedProp.airSupply)} value={selectedProp.airSupply?.elevationMeters ?? ''} onChange={(event) => replaceProp(selectedProp.uid, { airSupply: event.target.value === '' ? undefined : { elevationMeters: Number(event.target.value), reference: 'pc-world-z' } })} /></label> : null}
             <label className="mode-config-field"><span>显示阶段</span><select disabled={Boolean(selectedProp.zipline)} value={selectedProp.stageId} onChange={(event) => replaceProp(selectedProp.uid, { stageId: event.target.value })}><option value="*">全部阶段</option>{stageOptions.map((stage) => <option key={stage.id} value={stage.id}>{stage.id} · {stage.label}</option>)}</select></label>
             {selectedProp.name === '滑索' && selectedProp.icon === 'q_hs' ? <ModeZiplineSettings key={selectedProp.uid} selected={selectedProp} props={mapConfig.props} newUid={genUid}

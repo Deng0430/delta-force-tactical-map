@@ -31,6 +31,8 @@ __pycache__/
 /android-static-analysis/
 
 # 3D tactical web application build outputs
+/public/scene/
+/dist-unified/
 /node_modules/
 /dist/
 /.npm-cache/

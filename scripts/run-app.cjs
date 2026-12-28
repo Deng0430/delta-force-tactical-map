@@ -6,7 +6,7 @@ const cwd = path.join(root, 'apps', app)
 let command = process.execPath, args
 if (task === 'test' && app === '2d') {
   const tests = fs.readdirSync(path.join(cwd, 'scripts')).filter(f => /^test-.*\.cjs$/.test(f)).sort()
-  args = ['--test', ...tests.map(f => path.join('scripts', f)), ...extra]
+  args = ['--test', '--test-concurrency=1', ...tests.map(f => path.join('scripts', f)), ...extra]
 } else {
   const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8'))
   if (!pkg.scripts[task]) throw Error(`Unknown ${app} command: ${task}`)

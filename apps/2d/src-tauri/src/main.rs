@@ -39,7 +39,7 @@ fn open_window(app: &tauri::AppHandle, editor: bool) -> Result<(), String> {
                 || (cfg!(debug_assertions)
                     && url.host_str() == Some("127.0.0.1")
                     && url.scheme() == "http"
-                    && url.port() == Some(5173))
+                    && matches!(url.port(), Some(5173 | 5174)))
         })
         .on_new_window(|url, _| {
             if matches!(url.scheme(), "https" | "http") && url.host_str() != Some("tauri.localhost")

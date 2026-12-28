@@ -10,8 +10,8 @@ const load = createConfigLoader()
 const { objectiveStateKey } = load('src/utils/objectiveStates.ts')
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
 const flights = []
-const moduleUnderTest = { exports: {} }
 const dependencies = {
+  react: { useMemo: (create) => create() },
   '../utils/markerDom': { markerDivIcon: (_leaflet, options) => options },
   '../utils/publicPath': load('src/utils/publicPath.ts'),
   'react-leaflet': {
@@ -21,13 +21,18 @@ const dependencies = {
   '../config/points': { POINT_ICON_BASE: '/icons/map-props' },
   '../utils/objectiveStates': load('src/utils/objectiveStates.ts'),
 }
-const code = ts.transpileModule(read('src/components/PointMarkers.tsx'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-}).outputText
-vm.runInThisContext(`(function(module, exports, require) {\n${code}\n})`, { filename: 'PointMarkers.tsx' })(
-  moduleUnderTest, moduleUnderTest.exports, (name) => dependencies[name] ?? require(name),
-)
-const PointMarkers = moduleUnderTest.exports.default
+function component(filename) {
+  const target = { exports: {} }
+  const code = ts.transpileModule(read('src/components/' + filename), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText
+  vm.runInThisContext(`(function(module, exports, require) {\n${code}\n})`, { filename })(
+    target, target.exports, (name) => dependencies[name] ?? require(name),
+  )
+  return target.exports.default
+}
+const PointMarkers = component('PointMarkers.tsx')
+const ActivityZones = component('ActivityZones.tsx')
 const point = (name, lat, lng) => ({ name, lat, lng, note: '', icon: 'q_jd_a', capturable: [[lat, lng], [lat + 1, lng], [lat, lng + 1]] })
 const stages = ['S1', 'S2', 'S3', 'S4'].map((id, index) => ({
   id, label: id, points: [point(index < 2 ? ['据点A', '据点B'][index] : '据点C2', -100 - Math.min(index, 2), 80)],
@@ -62,6 +67,23 @@ test('all stages show markers, while capture/frontline polygons remain current-s
   assert.match(markers[0].props.title, /S1.*点击切换阶段/)
   // Reuse the production opacity distinction, rather than introduce a separate look.
   assert.match(read('../../packages/ui/styles/tactical.css'), /\.cap-marker\.captured,\s*\.cap-marker\.locked\s*\{\s*opacity:\s*\.45;/)
+})
+
+test('activity, frontline and capture SVGs pass map gestures through from first mount; objective icons remain clickable', () => {
+  // React Leaflet passes top-level props to L.Polygon before adding it to
+  // the map. The later setStyle(pathOptions) cannot repair SVG hit testing.
+  const maps = stages.map(stage => ({
+    ...stage, attackBaseZone: stage.zone.latlngs, defenseBaseZone: stage.points[0].capturable,
+  }))
+  for (const view of ['attack', 'defense']) for (const capturedStageIndex of [0, 1]) {
+    const { markers, polygons } = render({ stages: maps, view, capturedStageIndex })
+    const areas = ActivityZones({ stages: maps, view, capturedStageIndex, visible: true }).props.children
+    const layers = [...areas, ...polygons].map(node => node.props)
+    assert.deepEqual(layers.map(layer => layer.className),
+      ['demo-map-activity', 'demo-map-activity', 'demo-map-frontline', 'demo-map-capture'])
+    for (const layer of layers) assert.equal(layer.interactive, false, layer.className)
+    assert.ok(markers.every(marker => marker.props.interactive))
+  }
 })
 
 test('clicking past or future points selects its own stage and focuses its position', () => {

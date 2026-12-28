@@ -4714,7 +4714,7 @@
           {
             "uid": "spawn_wta_pc_ember_s1_attack_eydzbu",
             "stageId": "S1",
-            "name": "公路",
+            "name": "南侧小路",
             "side": "attack",
             "lat": -172.99165,
             "lng": 59.19875,
@@ -5830,7 +5830,7 @@
               {
                 "uid": "spawn_wta_pc_ember_s1_attack_eydzbu",
                 "stageId": "S1",
-                "name": "公路",
+                "name": "南侧小路",
                 "side": "attack",
                 "lat": -172.99165,
                 "lng": 59.19875
@@ -6341,7 +6341,7 @@
             ],
             "attackSpawnNames": [
               "沙漠边缘",
-              "公路",
+              "南侧小路",
               "公路"
             ],
             "defenseSpawnNames": [
@@ -8074,7 +8074,7 @@
                   "positionStatus": "pc-level-verified"
                 },
                 "spawnUid": "spawn_wta_pc_ember_s1_attack_eydzbu",
-                "note": "公路"
+                "note": "南侧小路"
               }
             ],
             "defense": []

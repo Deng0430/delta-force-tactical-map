@@ -68,20 +68,33 @@ test('PC ember contains three deployment records and three deduplicated camp rul
 
 test('fresh runtime loads PC information without leaking into any other map, mode or data platform', () => {
   const store = loadModeConfigStore()
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   const runtime = buildRuntimeModeData(profile(store), 'pc', 'ember')
   assert.deepEqual(runtime.issues, [])
   assert.equal(entries(runtime.map).filter((entry) => entry.clientSpawner).length, 6)
   for (const p of store.profiles) for (const [platform, maps] of Object.entries(p.platformMaps)) {
     for (const [mapId, map] of Object.entries(maps)) {
-      if (mapId === 'brokentrack') {
-        const sources = [...map.spawns.flatMap((spawn) => spawn.deployVehicles), ...map.vehicleRefreshRules]
-        assert.ok(sources.every((entry) => entry.clientSpawner.platform === platform && [111, 606].includes(entry.clientSpawner.mapId)))
+      const mobileIds = { ember: [33, 602], fault: [151, 611], colosseum: [171, 613], ascent: [54, 601], trench: [107, 605], flashpoint: [75, 603] }
+      if (mapId === 'brokentrack' || (platform === 'mobile' && mobileIds[mapId])) {
+        const ids = mapId === 'brokentrack' ? [111, 606] : mobileIds[mapId]
+        const expected = ids[p.id === 'attack-defense' ? 0 : 1]
+        const events = map.vehicleRefreshRules.filter(r => !r.clientSpawner)
+        assert.equal(events.length, mapId === 'ascent' ? 8 : mapId === 'trench' && p.id === 'winner-takes-all' ? 1 : 0)
+        assert.ok(events.every(r => r.trigger.type === 'map-event' || r.trigger.type === 'objective-countdown'))
+        const sources = [...map.spawns.flatMap((spawn) => spawn.deployVehicles), ...map.vehicleRefreshRules.filter(r => r.clientSpawner)]
+        assert.ok(sources.length > 0 && sources.every((entry) => entry.clientSpawner.platform === platform && entry.clientSpawner.mapId === expected))
         continue
       }
       // 独立核对的 PC 地图各自携带来源，不允许它们泄漏至手游或普通攻防。
+      if (mapId === 'skyport' && platform === 'pc') {
+        const sources = [...map.spawns.flatMap(spawn => spawn.deployVehicles), ...map.vehicleRefreshRules]
+          .map(item => item.clientSpawner).filter(Boolean)
+        const expected = p.id === 'attack-defense' ? 165 : 616
+        assert.ok(sources.length > 0 && sources.every(source => source.platform === 'pc' && source.mapId === expected))
+        continue
+      }
       if (p.id === 'winner-takes-all' && platform === 'pc' && ['ascent', 'ember', 'flashpoint', 'stormeye', 'trench'].includes(mapId)) continue
-      if (p.id === 'attack-defense' && platform === 'pc' && ['ascent', 'flashpoint', 'ember', 'stormeye', 'trench', 'skyport'].includes(mapId)) continue
+      if (p.id === 'attack-defense' && platform === 'pc' && ['ascent', 'flashpoint', 'ember', 'stormeye', 'trench'].includes(mapId)) continue
       assert.equal(JSON.stringify(map).includes('clientSpawner'), false, `${p.id}/${platform}/${mapId}`)
     }
   }
@@ -106,7 +119,7 @@ test('v44 migration updates only source info, preserving all user values and oth
   const baseline = normalizeModeConfigStore({ ...structuredClone(old), version: 45 })
   const migrated = normalizeModeConfigStore(old)
   assert.deepEqual(old, original)
-  assert.equal(migrated.version, 74)
+  assert.equal(migrated.version, 83)
   assert.deepEqual(withoutInfo(migrated.profiles), withoutInfo(baseline.profiles))
   assert.equal(mapOf(migrated).spawns.flatMap((s) => s.deployVehicles).filter((v) => v.clientSpawner).length, 3)
   assert.equal(mapOf(migrated).vehicleRefreshRules.filter((r) => r.clientSpawner).length, 3)
@@ -160,7 +173,7 @@ test('upgrading a saved store persists the current version and source info once'
   let writes = 0
   globalThis.localStorage = { getItem: (key) => storage.get(key), setItem: (key, value) => { writes++; storage.set(key, value) } }
   try {
-    assert.equal(loadModeConfigStore().version, 74)
+    assert.equal(loadModeConfigStore().version, 83)
     assert.equal(writes, 1)
     assert.ok(mapOf(JSON.parse(storage.get(MODE_CONFIG_STORAGE_KEY))).vehicleRefreshRules[0].clientSpawner)
     loadModeConfigStore()

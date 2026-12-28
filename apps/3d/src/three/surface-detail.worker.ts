@@ -41,6 +41,9 @@ channel.onmessage = event => {
       if (tile===7) { h+=Math.cos(u*Math.PI*8)*.15; tone+=Math.cos(u*Math.PI*8)*.05 }
       heights[y*size+x]=h; tones[y*size+x]=tone
     }
+    // Neutral mean prevents added grain from tinting/darkening the source
+    // albedo. Normal/roughness recipes remain independent of color accuracy.
+    const meanTone=tones.reduce((sum,value)=>sum+value,0)/tones.length
     const at=(x: number,y: number)=>heights[((y+size)%size)*size+(x+size)%size]
     for (let y=-gutter;y<size+gutter;y++) for (let x=-gutter;x<size+gutter;x++) {
       const sx=(x+size)%size,sy=(y+size)%size
@@ -48,7 +51,7 @@ channel.onmessage = event => {
       const inv=1/Math.sqrt(nx*nx+ny*ny+1),offset=(((tile>>2)*cell+y+gutter)*width+(tile%4)*cell+x+gutter)*4
       data[offset]=Math.round((nx*inv*.5+.5)*255);data[offset+1]=Math.round((ny*inv*.5+.5)*255)
       data[offset+2]=Math.round(clamp(rough[tile]+(tones[sy*size+sx]-1)*.15,.25,1)*255)
-      data[offset+3]=Math.round(clamp(tones[sy*size+sx],.6,1.4)*128)
+      data[offset+3]=Math.round(clamp(1+tones[sy*size+sx]-meanTone,.6,1.4)*128)
     }
   }
   channel.postMessage({ data:data.buffer,width,height,size,gutter,cell },[data.buffer])

@@ -19,21 +19,32 @@ async function main() {
     const relative = String(url).replace(/^\/scene\/trench\//, '')
     assert(!relative.includes('..'))
     readCount++
-    return new Response(await fs.readFile(path.join(root, 'public/scene/trench', relative)), { headers: { 'Content-Type': 'application/json' } })
+    // Keep the legacy adapter's regression independent from the default source
+    // profile; test-trench-original.cjs exercises that active profile separately.
+    let body=await fs.readFile(path.join(root, 'public/scene/trench', relative))
+    if(relative==='manifest.json'){
+      const fixture=JSON.parse(body);delete fixture.geometry.originalUrl;body=JSON.stringify(fixture)
+    }
+    return new Response(body, { headers: { 'Content-Type': 'application/json' } })
   }
   const originalLoad = THREE.TextureLoader.prototype.loadAsync
   THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture()
-  const terrain = new TrenchScene(), progress = []
+  const terrain = new TrenchScene('trench','archive'), progress = []
   try {
     await terrain.load((message, fraction) => progress.push([message, fraction]), new AbortController().signal)
   } finally { THREE.TextureLoader.prototype.loadAsync = originalLoad }
-  assert.equal(readCount, 3)
+  const objectManifest=terrain.manifest.geometry.objectsUrl?JSON.parse(await fs.readFile(path.join(root,'public/scene/trench',terrain.manifest.geometry.objectsUrl),'utf8')):null
+  const addedInstances=objectManifest?.stats.instances??0,addedMeshes=objectManifest?.stats.meshes??0,addedTriangles=objectManifest?.stats.trianglesInstanced??0
+  assert.equal(readCount, 3+(objectManifest?2:0))
   assert.equal(terrain.heights.length, 601 * 601)
-  assert(terrain.renderStats.batches < 300, `too many scene submissions: ${terrain.renderStats.batches}`)
+  assert(terrain.renderStats.batches <= 180+addedMeshes, `too many scene submissions: ${terrain.renderStats.batches}`)
   const objects = terrain.root.children.filter(child => child.isInstancedMesh)
-  assert.equal(objects.reduce((sum, object) => sum + object.count, 0) + terrain.root.children.reduce((sum, object) => sum + (object.userData.placements ?? 0), 0), 10515)
-  assert.equal(terrain.root.children.filter(object => object !== terrain.terrainMesh).reduce((sum, object) => sum + object.geometry.index.count / 3 * (object.isInstancedMesh ? object.count : 1), 0), terrain.manifest.stats.trianglesInstanced)
+  assert.equal(objects.reduce((sum, object) => sum + object.count, 0) + terrain.root.children.reduce((sum, object) => sum + (object.userData.placements ?? 0), 0), 10515+addedInstances)
+  assert.equal(terrain.root.children.filter(object => object !== terrain.terrainMesh).reduce((sum, object) => sum + object.geometry.index.count / 3 * (object.isInstancedMesh ? object.count : 1), 0), terrain.manifest.stats.trianglesInstanced+addedTriangles)
   assert.equal(progress.at(-1)[1], 1)
+  assert.equal(terrain.collision.stats.instances,terrain.manifest.stats.instances+addedInstances)
+  assert.equal(terrain.collision.stats.shapes,terrain.manifest.geometry.meshes.length+addedMeshes)
+  assert.equal(terrain.collision.stats.builtTrees,0)
   console.log(`PASS All 10,515 placements and 2,202,186 triangles preserved in ${terrain.renderStats.batches} batches (previously 919)`)
 
   for (const [lat, lng] of [[0, 0], [-128, 128], [-256, 256], [-81.3, 176.2]]) {
@@ -99,9 +110,9 @@ async function main() {
     const first = terrain.refine(), second = terrain.refine()
     assert.equal(first, second, 'pending detail loads should be shared')
     await first
-    assert.equal(readCount, 4, 'detail geometry should fetch once, only after refinement is requested')
+    assert.equal(readCount, 4+(objectManifest?2:0), 'detail geometry should fetch once, only after refinement is requested')
     await terrain.refine()
-    assert.equal(readCount, 4)
+    assert.equal(readCount, 4+(objectManifest?2:0))
   } finally { THREE.TextureLoader.prototype.loadAsync = originalLoad }
   const camera = new THREE.PerspectiveCamera()
   const target = refinedObjects[0], sphere = target.boundingSphere.clone()
@@ -115,7 +126,7 @@ async function main() {
   camera.position.set(4000, 2000, 4000)
   terrain.update(camera, false, () => {})
   for (const object of refinedObjects) assert.equal(object.geometry, bases.get(object))
-  assert.equal(terrain.renderStats.triangles, terrain.manifest.stats.trianglesInstanced)
+  assert.equal(terrain.renderStats.triangles, terrain.manifest.stats.trianglesInstanced+addedTriangles)
   assert.equal(terrain.renderStats.fineModels, 0)
   console.log('PASS Fine geometry loads once on demand, switches near/far with hysteresis, and keeps distant triangle counts unchanged')
 
@@ -167,7 +178,7 @@ async function main() {
   console.log('PASS Clear quality builds a bounded 2m patch with crack-free edges and registered UVs; balanced mode restores the coarse terrain')
 
   // Disposal during a pending decode must neither attach meshes nor start images.
-  const disposedScene = new TrenchScene()
+  const disposedScene = new TrenchScene('trench','archive')
   THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture()
   await disposedScene.load(() => {}, new AbortController().signal)
   const priorFetch = globalThis.fetch

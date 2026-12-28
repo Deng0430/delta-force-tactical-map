@@ -36,7 +36,7 @@ function sortedMap(map) {
 
 test('fresh PC Ember commander loads frozen MapID602 geometry, 18 bases, 27 props and three independent refresh positions', () => {
   const store = api.loadModeConfigStore()
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   assert.equal(data.source.mapId, 602)
   assert.equal(data.source.mode, 'winner-takes-all')
   assert.equal(data.source.installedPaksVerified, 255)
@@ -50,6 +50,26 @@ test('fresh PC Ember commander loads frozen MapID602 geometry, 18 bases, 27 prop
   assert.equal(ember(store).props.filter((prop) => prop.icon === 'q_gddyx').length, 13)
   assert.equal(ember(store).vehicleRefreshPoints.length, 3)
   assert.equal(new Set(ember(store).vehicleRefreshRules.map((rule) => rule.refreshPointUid)).size, 3)
+})
+
+test('only the unnamed PC commander S1 Hub3 gets the south track label; keep ATV links and custom names', () => {
+  const old = api.normalizeModeConfigStore(api.loadModeConfigStore())
+  const uid = data.evidence.spawns.find(s => s.actor === 'S1_Attack_Hub3').uid
+  const hub3 = map => map.spawns.find(s => s.uid === uid)
+  assert.equal(hub3(ember(old)).name, '南侧小路')
+  hub3(ember(old)).name = '公路'
+  hub3(winner(old).maps.ember).name = '公路'
+  const next = api.normalizeModeConfigStore(old)
+  assert.equal(hub3(ember(old)).name, '公路')
+  assert.deepEqual(hub3(ember(next)), { ...hub3(ember(old)), name: '南侧小路' })
+  assert.equal(hub3(winner(next).maps.ember).name, '南侧小路')
+  const map = runtime(next).map
+  assert.deepEqual(map.stages[0].attackSpawnNames, ['沙漠边缘', '南侧小路', '公路'])
+  assert.equal(map.deploy.S1.attack[0].spawnUid, uid)
+  assert.equal(map.deploy.S1.attack[0].note, '南侧小路')
+  assert.deepEqual(stable(winner(next).platformMaps.mobile.ember), stable(winner(old).platformMaps.mobile.ember))
+  hub3(ember(old)).name = '自定义车场'
+  assert.equal(hub3(ember(api.normalizeModeConfigStore(old))).name, '自定义车场')
 })
 
 test('base deployments have four physical positions; use Template5 15/150/150 CD rather than ordinary AD 15/120/90', () => {
@@ -83,7 +103,7 @@ test('v69/v70 restore only seven omitted official ammo markers; preserve edits, 
     const before = structuredClone(old)
     const next = api.normalizeModeConfigStore(old)
     assert.deepEqual(old, before)
-    assert.equal(next.version, 74)
+    assert.equal(next.version, 83)
     assert.equal(ember(next).props.filter((prop) => prop.icon === 'q_gddyx').length, 13)
     assert.deepEqual(stable({ ...ember(next), props: ember(next).props.filter((prop) => !retained.has(prop.uid)) }), stable(ember(before)))
     assert.deepEqual(ember(next).props.filter((prop) => retained.has(prop.uid)), data.map.props.filter((prop) => retained.has(prop.uid)))

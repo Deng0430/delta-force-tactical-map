@@ -29,14 +29,16 @@ function oldStore() {
 
 test('both PC modes have two badged air stations per map, independent of mobile/ground stations', () => {
   const store = loadModeConfigStore()
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   for (const mode of ['attack-defense', 'winner-takes-all']) for (const id of ['ascent', 'stormeye', 'skyport']) {
     const target = map(store, mode, id)
     assert.equal(air(target).length, 2)
     assert.deepEqual(air(target).map((p) => p.airSupply.elevationMeters), PC_AIR_SUPPLY_STATIONS[id].map((s) => s.worldZcm / 100))
     assert.equal(air(target).every((p) => p.airSupply.reference === 'pc-world-z'), true)
     assert.equal(target.props.filter((p) => p.name === '载具补给站').length, { ascent: 7, stormeye: 4, skyport: 7 }[id])
-    assert.equal(air(map(store, mode, id, 'mobile')).length, 0)
+    const phone = air(map(store, mode, id, 'mobile'))
+    assert.equal(phone.length, id === 'ascent' ? 2 : 0)
+    assert.ok(phone.every(p => !p.airSupply && p.uid.startsWith('android_ascent_')))
     assert.equal(buildRuntimeModeData(profile(store, mode), 'pc', id).issues.length, 0)
   }
   for (const id of ['ascent', 'stormeye', 'skyport']) {
@@ -120,7 +122,7 @@ test('v56 adds only skyport PC air stations, preserving ground, zipline, custom 
   store.profiles.push({ ...structuredClone(profile(store)), id: 'my-mode' })
   const before = structuredClone(store)
   const updated = normalizeModeConfigStore(store)
-  assert.equal(updated.version, 74)
+  assert.equal(updated.version, 83)
   assert.deepEqual(store, before)
   for (const mode of ['attack-defense', 'winner-takes-all']) {
     const target = map(updated, mode, 'skyport')

@@ -1,4 +1,8 @@
 @import '../../../../packages/ui/styles/mobile.css';
+.mobile-layout .deploy-card[data-mobile-count] {
+  flex-basis: 158px;
+}
+
 .tb-native-import-menu {
   position: relative;
   min-width: 0;

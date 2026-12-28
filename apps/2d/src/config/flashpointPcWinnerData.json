@@ -1457,7 +1457,7 @@
         "legendKey": "nav_lstjp",
         "badge": "炮",
         "category": "ifv",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "note": "公园",
@@ -1527,6 +1527,7 @@
         "note": "公园",
         "spawnUid": "spawn_wta_pc_flashpoint_s1_attack_1arcz7",
         "deployCount": 1,
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -104.1994929867873,
@@ -1672,6 +1673,7 @@
         "note": "检查站",
         "spawnUid": "spawn_wta_pc_flashpoint_s1_defense_qw4rez",
         "deployCount": 1,
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -151.78084104617463,
@@ -1735,7 +1737,7 @@
         "legendKey": "nav_lstjp",
         "badge": "炮",
         "category": "ifv",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "note": "天桥",
@@ -1805,6 +1807,7 @@
         "note": "天桥",
         "spawnUid": "spawn_wta_pc_flashpoint_s2_attack_1bx3kx1",
         "deployCount": 1,
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -112.12604942741748,
@@ -1880,6 +1883,7 @@
         "note": "卸货场",
         "spawnUid": "spawn_wta_pc_flashpoint_s2_defense_1h3ls4l",
         "deployCount": 1,
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -134.29168438211028,
@@ -1955,7 +1959,7 @@
         "legendKey": "nav_lstjp",
         "badge": "炮",
         "category": "ifv",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "note": "海墙",
@@ -2025,6 +2029,7 @@
         "note": "海墙",
         "spawnUid": "spawn_wta_pc_flashpoint_s3_attack_1hnsbzh",
         "deployCount": 1,
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -128.05073249467793,
@@ -2100,7 +2105,7 @@
         "legendKey": "nav_lstjp",
         "badge": "炮",
         "category": "ifv",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "note": "集散区",
@@ -2170,6 +2175,7 @@
         "note": "集散区",
         "spawnUid": "spawn_wta_pc_flashpoint_s3_defense_42ttof",
         "deployCount": 1,
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -105.12965205899741,
@@ -2245,7 +2251,7 @@
         "legendKey": "nav_zczsj",
         "badge": "侦",
         "category": "helo",
-        "cd": 150,
+        "cd": 100,
         "num": 1,
         "allowTeammate": true,
         "note": "公园",
@@ -2314,7 +2320,7 @@
         "legendKey": "nav_orvtjc",
         "badge": "突",
         "category": "recon",
-        "cd": 75,
+        "cd": 80,
         "num": 1,
         "allowTeammate": true,
         "note": "公园",
@@ -3144,48 +3150,6 @@
       "stage": "S3"
     }
   ],
-  "unresolved": [
-    {
-      "stageId": "S2",
-      "side": "attack",
-      "branch": "camp",
-      "vehicleId": 1102001,
-      "icon": "orvtjc",
-      "spawnerId": "ORV_S2_Attack",
-      "candidates": [
-        {
-          "actor": "ORV_S1_Attack_0",
-          "nativeSpawnerId": "ORV_S1_Attack",
-          "hubActor": "BP_SpawnAreaHub_2",
-          "candidatePosition": [
-            -134.30530171838464,
-            88.68595847034067
-          ]
-        }
-      ],
-      "reason": "该阶段Hub存在同车型生成器候选，但原生SpawnerID与表内ID不一致；不将候选位置冒充已确定规则坐标。"
-    },
-    {
-      "stageId": "S3",
-      "side": "attack",
-      "branch": "camp",
-      "vehicleId": 1102001,
-      "icon": "orvtjc",
-      "spawnerId": "ORV_S3_Attack",
-      "candidates": [
-        {
-          "actor": "ORV_S1_Attack_1",
-          "nativeSpawnerId": "ORV_S1_Attack",
-          "hubActor": "BP_SpawnAreaHub3_10",
-          "candidatePosition": [
-            -134.25149740598897,
-            124.54936698807852
-          ]
-        }
-      ],
-      "reason": "该阶段Hub存在同车型生成器候选，但原生SpawnerID与表内ID不一致；不将候选位置冒充已确定规则坐标。"
-    }
-  ],
   "campRules": [
     {
       "stageId": "S1",
@@ -3201,22 +3165,6 @@
       "icon": "orvtjc",
       "triggerMap": [],
       "uniquePosition": true,
-      "interpretation": "Camp分支不能自动等同于野外刷新；原表无显式触发条件，不创建虚构刷新规则。"
-    },
-    {
-      "stageId": "S2",
-      "spawnerId": "ORV_S2_Attack",
-      "icon": "orvtjc",
-      "triggerMap": [],
-      "uniquePosition": false,
-      "interpretation": "Camp分支不能自动等同于野外刷新；原表无显式触发条件，不创建虚构刷新规则。"
-    },
-    {
-      "stageId": "S3",
-      "spawnerId": "ORV_S3_Attack",
-      "icon": "orvtjc",
-      "triggerMap": [],
-      "uniquePosition": false,
       "interpretation": "Camp分支不能自动等同于野外刷新；原表无显式触发条件，不创建虚构刷新规则。"
     }
   ]

@@ -7,7 +7,6 @@ import { rangeProgressStyle } from './rangeStyle'
 const LAYER_ITEMS: { key: keyof LayerVisibility; label: string; parent?: keyof LayerVisibility }[] = [
   { key: 'spawns', label: '复活点' },
   { key: 'spawnAnnotations', label: '复活点文字注释', parent: 'spawns' },
-  { key: 'zones', label: '活动区域' },
   { key: 'vehicleRefresh', label: '载具刷新' },
 ]
 
@@ -16,6 +15,7 @@ const POINT_LAYER_ITEMS: { key: keyof LayerVisibility; label: string }[] = [
   { key: 'pointAnnotations', label: '据点文字注释' },
   { key: 'pointsCapture', label: '据点占领区域' },
   { key: 'pointsFrontline', label: '据点所在防线' },
+  { key: 'zones', label: '活动区域' },
 ]
 
 /** 道具类型清单（问题2：按类型独立开关，与 MAP_PROPS 名称一致） */
@@ -86,9 +86,10 @@ export default function LeftPanel({
   const propFlags = PROP_TYPES.map((name) => propVis[name] ?? true)
   const propsAllVisible = layers.props && propFlags.every(Boolean)
   const propsPartiallyVisible = layers.props && propFlags.some(Boolean) && !propsAllVisible
-  const pointFlags = POINT_LAYER_ITEMS.map((item) => layers[item.key])
-  const pointsAllVisible = layers.points && pointFlags.every(Boolean)
-  const pointsPartiallyVisible = layers.points && pointFlags.some(Boolean) && !pointsAllVisible
+  // 旧存档中活动区域可以在据点总开关关闭时单独开启。
+  const pointFlags = POINT_LAYER_ITEMS.map(({ key }) => layers[key] && (layers.points || key === 'zones'))
+  const pointsAllVisible = pointFlags.every(Boolean)
+  const pointsPartiallyVisible = pointFlags.some(Boolean) && !pointsAllVisible
 
   useEffect(() => setLiveMarkerScale(mapMarkerScale), [mapMarkerScale])
 

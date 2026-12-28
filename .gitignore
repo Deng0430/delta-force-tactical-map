@@ -11,6 +11,30 @@
 **/source/
 **/resources/
 **/tmp/
+# The renderer and its schemas are source. Generated scenes, evidence,
+# unpacked meshes and local release staging must never enter Git.
+/apps/*/public/scene/
+/apps/3d/docs/*-audit.json
+/apps/3d/.scene-cache/
+/apps/2d/dist-unified/
+/apps/3d/dist-unified/
+/runtime/3d/
+*.glb
+*.gltf
+*.fbx
+*.blend
+*.uasset
+*.umap
+*.ubulk
+*.uexp
+*.pak
+*.ucas
+*.utoc
+*.p12
+*.pfx
+*.key
+**/keystore.properties
+**/signing.properties
 /demo/
 /apps/*/demo/
 **/release/

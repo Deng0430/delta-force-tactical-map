@@ -58,13 +58,31 @@ test('demo layout overrides and saved demo type preferences remain unchanged', (
   assert.equal(startup(saved, { isCinematicDemoFrame: true, isCinematicMobileFrame: true }).layers.props, false)
   assert.equal(startup(saved, { isCinematicDemoFrame: true }).propVis.固定防空炮, false)
 })
-test('user can still turn map props off after startup; only a new startup turns them on again', () => {
-  let ui = startup()
+function layerHandler(ui) {
   const handler = declarations.get('handleLayerChange').initializer.arguments[0].getText(source)
   const handlerCode = ts.transpileModule(`const DEFAULT_PROP_VIS = ${defaults}; const handle = ${handler}; handle;`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText
-  const handle = vm.runInNewContext(handlerCode, { setUi: (update) => { ui = update(ui) } })
+  return vm.runInNewContext(handlerCode, { setUi: (update) => Object.assign(ui, update(ui)) })
+}
+test('activity zones toggle with the objective group and can be re-enabled independently', () => {
+  const ui = startup(null)
+  const handle = layerHandler(ui)
+  handle('points', false)
+  assert.equal(ui.layers.zones, false)
+  handle('zones', true)
+  assert.equal(ui.layers.points, true)
+  assert.equal(ui.layers.zones, true)
+  assert.equal(ui.layers.pointsLabels, false)
+  handle('points', true)
+  handle('zones', false)
+  assert.equal(ui.layers.pointsFrontline, true)
+  handle('points', true)
+  assert.equal(ui.layers.zones, true)
+})
+test('user can still turn map props off after startup; only a new startup turns them on again', () => {
+  const ui = startup()
+  const handle = layerHandler(ui)
   handle('props', false)
   assert.equal(ui.layers.props, false)
   assert.ok(Object.values(ui.propVis).every((value) => value === false))

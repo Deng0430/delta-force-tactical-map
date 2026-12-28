@@ -59,7 +59,7 @@ test('v60 migration corrects both PC modes but only touches the two types and th
   const baseline = api.normalizeModeConfigStore({ ...structuredClone(store), version: 61 })
   const next = api.normalizeModeConfigStore(store)
   assert.deepEqual(store, saved)
-  assert.equal(next.version, 74)
+  assert.equal(next.version, 83)
   for (const mode of modes) {
     const before = map(baseline, mode), after = map(next, mode)
     assert.deepEqual(after.zones, before.zones)

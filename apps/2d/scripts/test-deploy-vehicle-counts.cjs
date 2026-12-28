@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { createConfigLoader } = require('./lib/load-config-module.cjs')
 const load = createConfigLoader()
-const { normalizeDeploymentCount } = load('src/utils/deployVehicleCounts.ts')
+const { normalizeDeploymentCount, deploymentCountLabel, hasConfirmedDeployment } = load('src/utils/deployVehicleCounts.ts')
 const { loadModeConfigStore, normalizeModeConfigStore, buildRuntimeModeData,
   buildOfficialModeData, importModeConfigData, MODE_CONFIG_STORAGE_KEY } = load('src/utils/modeConfigStorage.ts')
 const { deployForPlatform } = load('src/config/gameDataPlatform.ts')
@@ -35,9 +35,44 @@ test('deployment count is a positive integer, defaulting to 1 independently of s
   assert.equal(normalizeDeploymentCount(7), 7)
 })
 
+test('reviewed PC winner menus keep exact repeatable slots through export/import, isolated from mobile and ordinary modes', () => {
+  const store = loadModeConfigStore()
+  const cases = [
+    ['brokentrack', 18, ['S1/attack/atvqdxc', 'S1/attack/atvqdxc']],
+    ['flashpoint', 13, ['S1', 'S2', 'S3'].flatMap(s => [s + '/attack/atvqdxc', s + '/defense/atvqdxc'])],
+    ['stormeye', 29, ['S1/attack/f45azdj', 'S1/attack/mtt', 'S2/attack/mtt', 'S2/defense/mtt',
+      'S3/attack/mtt', 'S3/defense/mtt', 'S4/attack/mtt', 'S4/defense/mtt', 'S4/defense/mtt',
+      'S5/attack/mtt', 'S5/defense/mtt']],
+    ['trench', 6, ['S4/attack/qxtk', 'S5/attack/m1a4zztk', 'S5/attack/atvqdxc']],
+  ]
+  for (const [id, count, repeatable] of cases) {
+    const exported = buildOfficialModeData(winner(store), 'pc', id)
+    const imported = importModeConfigData(store, JSON.parse(JSON.stringify(exported))).store
+    const next = normalizeModeConfigStore(imported)
+    assert.deepEqual(buildOfficialModeData(winner(next), 'pc', id).maps, exported.maps)
+    for (const p of next.profiles) for (const platform of ['pc', 'mobile']) {
+      const { map, issues } = buildRuntimeModeData(p, platform, id)
+      const reviewed = p === winner(next) && platform === 'pc'
+      const vehicles = Object.entries(map.deploy).flatMap(([stage, group]) =>
+        ['attack', 'defense'].flatMap(side => group[side].map(v => ({ v, key: [stage, side, v.icon].join('/') }))))
+      assert.ok(vehicles.every(({ v }) => hasConfirmedDeployment(v.clientSpawner) === reviewed))
+      if (!reviewed) continue
+      assert.deepEqual(issues, [])
+      assert.equal(vehicles.length, count)
+      assert.deepEqual(vehicles.filter(({ v }) => deploymentCountLabel(v) === '可重复').map(x => x.key), repeatable)
+      for (const { v } of vehicles) {
+        assert.notEqual(deploymentCountLabel(v), '待确认')
+        assert.equal(v.cd, v.clientSpawner.templateVehicleCd)
+        assert.equal(v.num, v.deployPositions.length)
+        assert.equal(deploymentCountLabel({ ...v, deployCount: 5, deployCountKnown: true }), '5')
+      }
+    }
+  }
+})
+
 test('fresh commander deployments use the verified source limits for each supported map', () => {
   const store = loadModeConfigStore()
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   assert.deepEqual([helicopter(store).num, helicopter(store).deployCount, helicopter(store).cd], [1, 2, 100])
   for (const p of store.profiles) for (const [platform, maps] of Object.entries(p.platformMaps)) {
     for (const [mapId, map] of Object.entries(maps)) for (const spawn of map.spawns) for (const v of spawn.deployVehicles) {
@@ -47,8 +82,11 @@ test('fresh commander deployments use the verified source limits for each suppor
         ? load(`src/config/${file}`).deployments.find((entry) => entry.spawnUid === spawn.uid && entry.vehicle.icon === v.icon) : undefined
       const trench = p.id === 'winner-takes-all' && platform === 'pc' && mapId === 'trench'
         ? load('src/config/trenchPcCommanderData.json').maps.trench.map.spawns.find((s) => s.uid === spawn.uid)?.deployVehicles.find((entry) => entry.icon === v.icon) : undefined
-      const derail = mapId === 'brokentrack' && p.id === 'winner-takes-all' ? v.clientSpawner.singleUseLimit : undefined
-      assert.equal(v.deployCount, trench?.deployCount ?? source?.vehicle.deployCount ?? derail ?? 1, `${p.id}/${platform}/${mapId}/${v.icon}`)
+      // The Android S1 helicopter's Camp slot has a separate Standard quota.
+      const limit = platform === 'mobile' && v.clientSpawner?.mapId === 603 && v.icon === 'xnzsj' ? 2
+        : (mapId === 'brokentrack' || mapId === 'stormeye' || platform === 'mobile') && p.id === 'winner-takes-all'
+        ? v.clientSpawner?.singleUseLimit : undefined
+      assert.equal(v.deployCount, trench?.deployCount ?? source?.vehicle.deployCount ?? limit ?? 1, `${p.id}/${platform}/${mapId}/${v.icon}`)
     }
   }
   for (const platform of ['pc', 'mobile']) for (const stages of Object.values(deployForPlatform(platform))) {

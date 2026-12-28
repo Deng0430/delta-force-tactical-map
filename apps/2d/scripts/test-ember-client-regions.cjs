@@ -68,7 +68,27 @@ function legacyStore() {
   }
   return store
 }
-function assertSourceRegions(stages, pcWinner = false, pcOrdinary = false) {
+function phoneSource(mode) {
+  const map = load('src/config/phoneUpdateData.json')[mode].ember
+  return { stages: map.stages.map(({ id }) => {
+    const area = role => map.zones.find(z => z.stageId === id && z.role === role).points
+    return { id, zone: { latlngs: area('frontline') }, attackBaseZone: area('attack-base'),
+      defenseBaseZone: area('defense-base'), points: map.objectives.filter(p => p.stageId === id)
+        .map(({ name, note, icon, lat, lng, captureZoneUid }) => ({ name, note, icon, lat, lng,
+          capturable: map.zones.find(z => z.uid === captureZoneUid).points })) }
+  }) }
+}
+function assertSourceRegions(stages, pcWinner = false, pcOrdinary = false, mobileMode) {
+  if (mobileMode) {
+    for (const expected of phoneSource(mobileMode).stages) {
+      const actual = stages.find(s => s.id === expected.id)
+      assert.deepEqual(actual.zone.latlngs, expected.zone.latlngs)
+      assert.deepEqual(actual.attackBaseZone, expected.attackBaseZone)
+      assert.deepEqual(actual.defenseBaseZone, expected.defenseBaseZone)
+      for (const point of expected.points) assert.deepEqual(actual.points.find(p => p.name === point.name).capturable, point.capturable)
+    }
+    return
+  }
   if (pcOrdinary || pcWinner) {
     for (const expected of (pcWinner ? pcCommander : pcAttackDefense).stages.filter((stage) => stage.id !== 'S4')) {
       const actual = stages.find((stage) => stage.id === expected.id)
@@ -106,14 +126,15 @@ test('source provenance stays explicit; application snapshot reproduces extracte
 
 test('all four default/runtime/export contexts use extracted regions and S3-based S4, preserving S4 attack positions', () => {
   const store = freshStore()
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   for (const platform of platforms) assertSourceRegions(stagesForPlatform(platform).ember, false, platform === 'pc')
   for (const mode of modes) for (const platform of platforms) {
     const profile = profileOf(store, mode)
     const runtime = buildRuntimeModeData(profile, platform, 'ember')
     assert.deepEqual(runtime.issues, [])
-    assertSourceRegions(runtime.map.stages, mode === 'winner-takes-all' && platform === 'pc', mode === 'attack-defense' && platform === 'pc')
-    assertSourceRegions(buildOfficialModeData(profile, platform, 'ember').maps.ember.stages, mode === 'winner-takes-all' && platform === 'pc', mode === 'attack-defense' && platform === 'pc')
+    const context = [mode === 'winner-takes-all' && platform === 'pc', mode === 'attack-defense' && platform === 'pc', platform === 'mobile' && mode]
+    assertSourceRegions(runtime.map.stages, ...context)
+    assertSourceRegions(buildOfficialModeData(profile, platform, 'ember').maps.ember.stages, ...context)
     const s4 = runtime.map.stages.find((s) => s.id === 'S4')
     const s3 = runtime.map.stages.find((s) => s.id === 'S3')
     const old = oldSources[mode][platform].stages.find((s) => s.id === 'S4')
@@ -125,7 +146,7 @@ test('all four default/runtime/export contexts use extracted regions and S3-base
     assert.deepEqual(s4.defenseSpawns, s3.defenseSpawns)
     assert.equal(runtime.map.stages.length, oldSources[mode][platform].stages.length)
     for (const stage of runtime.map.stages) {
-      const source = platform === 'pc' ? mode === 'attack-defense' ? pcAttackDefense : pcCommander : oldSources[mode][platform]
+      const source = platform === 'pc' ? mode === 'attack-defense' ? pcAttackDefense : pcCommander : phoneSource(mode)
       const original = source.stages.find((s) => s.id === (stage.id === 'S4' ? 'S3' : stage.id))
       const markers = (points) => points.map(({ capturable, ...point }) => point)
       assert.deepEqual(markers(stage.points), markers(stage.id === 'S4' ? original.points.filter((p) => p.name === '据点C2') : original.points))
@@ -154,14 +175,14 @@ test('v41 migration updates native-stage builtins plus S4 while preserving style
   const original = clone(old)
   const baseline = normalizeModeConfigStore({ ...clone(old), version: 44 })
   const migrated = normalizeModeConfigStore(old)
-  assert.equal(migrated.version, 74)
+  assert.equal(migrated.version, 83)
   assert.equal(migrated.activeModeId, 'my-mode')
   assert.deepEqual(old, original, 'migration must not mutate caller data')
   assert.deepEqual(profileOf(migrated, 'my-mode'), profileOf(baseline, 'my-mode'))
   for (const mode of modes) for (const platform of platforms) {
     const before = mapOf(baseline, mode, platform)
     const after = mapOf(migrated, mode, platform)
-    assertSourceRegions(buildRuntimeModeData(profileOf(migrated, mode), platform, 'ember').map.stages, mode === 'winner-takes-all' && platform === 'pc', mode === 'attack-defense' && platform === 'pc')
+    assertSourceRegions(buildRuntimeModeData(profileOf(migrated, mode), platform, 'ember').map.stages, mode === 'winner-takes-all' && platform === 'pc', mode === 'attack-defense' && platform === 'pc', platform === 'mobile' && mode)
     for (const key of ['stages', 'spawns', 'props', 'vehicleRefreshPoints', 'vehicleRefreshRules']) {
       assert.deepEqual(after[key], before[key], `${mode}/${platform}/${key}`)
     }
@@ -189,7 +210,7 @@ test('platform/mode coordinates are independent and later edits are not reapplie
   const saved = clone(areas[1])
   areas[0][0][0] = -123
   assert.deepEqual(areas[1], saved)
-  assert.deepEqual(snapshot.stages[0].frontline, saved)
+  assert.deepEqual(phoneSource(modes[0]).stages[0].zone.latlngs, saved)
   const normalized = normalizeModeConfigStore(store)
   assert.equal(mapOf(normalized, modes[0], platforms[0]).zones.find((z) => z.stageId === 'S1' && z.role === 'frontline').points[0][0], -123)
   const untouched = oldSources['winner-takes-all'].pc.stages
@@ -217,7 +238,7 @@ test('loading an existing v41 store persists the current version once and retain
   writes = 0
   const migrated = loadModeConfigStore()
   assert.equal(writes, 1)
-  assert.equal(JSON.parse(storage.get(MODE_CONFIG_STORAGE_KEY)).version, 74)
+  assert.equal(JSON.parse(storage.get(MODE_CONFIG_STORAGE_KEY)).version, 83)
   assertSourceRegions(buildRuntimeModeData(profileOf(migrated, 'winner-takes-all'), 'pc', 'ember').map.stages, true)
   assert.deepEqual(loadModeConfigStore(), migrated)
   assert.equal(writes, 1)

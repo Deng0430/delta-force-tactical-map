@@ -4,7 +4,16 @@ import { normalizeDeploymentCount } from '../utils/deployVehicleCounts'
 import { normalizeVehicleSpawnerInfo } from '../utils/vehicleSpawnerInfo'
 import snapshot from './ascentPcWinnerDeployData.json'
 
-export const ASCENT_PC_DEPLOYMENT_NOTE = 'PC胜者攀升部署按MapID601资源配置：车型、生成位、次数开关及上限、模板CD。待核入口：S1攻方LOSV、S1攻方ATV、S2守方防空车、S2守方LOSV；仅保留来源记录，不猜测挂载。'
+const previousDeploymentNote = 'PC胜者攀升部署按MapID601资源配置：车型、生成位、次数开关及上限、模板CD。待核入口：S1攻方LOSV、S1攻方ATV、S2守方防空车、S2守方LOSV；仅保留来源记录，不猜测挂载。'
+export const ASCENT_PC_DEPLOYMENT_NOTE = snapshot.note
+const previousReviewNote = ASCENT_PC_DEPLOYMENT_NOTE + 'S1 攻方的轻型战术车和 ATV、S2 守方的防空车和轻型战术车均无部署入口。'
+
+/** 只更新旧版自动生成的整行说明，不复原用户主动删除的说明。 */
+export function updateAscentPcDeploymentNote(notes: string): string {
+  return notes.split('\n').map(line => line === previousDeploymentNote || line === previousReviewNote
+    ? ASCENT_PC_DEPLOYMENT_NOTE : line).join('\n')
+}
+
 const asVehicle = (source: typeof snapshot.deployments[number]['vehicle']): ModeDeployVehicle => {
   const catalog = DEPLOY_VEHICLE_CATALOG.find((v) => v.icon === source.icon)
   return { name: source.name, icon: source.icon, legendKey: source.legendKey,
@@ -55,8 +64,9 @@ export function withAscentPcWinnerDeployment(current: ModeMapOverride): ModeMapO
     return { ...spawn, deployVehicles, vehicleDeploy: deployVehicles.length > 0,
       vehicleCategories: [...new Set(deployVehicles.map((v) => v.category))] }
   })
-  const notes = current.notes.split('\n').includes(ASCENT_PC_DEPLOYMENT_NOTE) ? current.notes
-    : [current.notes, ASCENT_PC_DEPLOYMENT_NOTE].filter(Boolean).join('\n')
+  const updatedNotes = updateAscentPcDeploymentNote(current.notes)
+  const notes = updatedNotes.split('\n').includes(ASCENT_PC_DEPLOYMENT_NOTE) ? updatedNotes
+    : [updatedNotes, ASCENT_PC_DEPLOYMENT_NOTE].filter(Boolean).join('\n')
   if (notes === current.notes && JSON.stringify(spawns) === JSON.stringify(current.spawns)) return current
   return { ...current, spawns, notes, updatedAt: Date.now() }
 }

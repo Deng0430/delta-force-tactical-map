@@ -16,7 +16,7 @@ const { loadModeConfigStore, normalizeModeConfigStore, buildRuntimeModeData, bui
 const { evaluateVehicleRefreshRule } = load('src/utils/vehicleRefreshRuntime.ts')
 const legacy = load('src/config/skyportOfficial.json')
 const snapshot = load('src/config/skyportPcHotfixData.json')
-const ordinarySource = load('src/config/skyportPcAttackDefenseData.json')
+const { deploymentCountLabel } = load('src/utils/deployVehicleCounts.ts')
 const { SKYPORT_PC_STAGE_FOUR_NOTE } = load('src/config/skyportPcHotfix.ts')
 const clone = (value) => JSON.parse(JSON.stringify(value))
 const profile = (store, id) => store.profiles.find((p) => p.id === id)
@@ -36,7 +36,7 @@ function oldStore() {
 
 test('PC ordinary attack/defense shows patch-565 positions and separates post-event C3 into S4', () => {
   const store = fresh(), result = runtime(store)
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   assert.deepEqual(result.issues, [])
   assert.deepEqual(result.map.stages.map((s) => s.spawns.length), [4, 5, 6, 4])
   assert.deepEqual(result.map.stages[2].points.map((p) => p.name), ['据点C1', '据点C2'])
@@ -77,22 +77,137 @@ test('Zipline facilities use the original mobile sprite and limit ruin facilitie
 test('Commander uses shared replacements with its own verified table and distinct template/reference cooldowns', () => {
   const store = fresh(), ordinary = runtime(store).map, commander = runtime(store, 'winner-takes-all').map
   const locations = (stage) => stage.spawns.map(({ uid, lat, lng }) => ({ uid, lat, lng }))
-  assert.deepEqual(commander.stages.slice(1).map(locations), ordinary.stages.slice(1).map(locations))
-  assert.deepEqual(locations(commander.stages[0]), ordinarySource.previousMap.spawns.filter((spawn) => spawn.stageId === 'S1')
-    .map(({ uid, lat, lng }) => ({ uid, lat, lng })))
-  assert.notDeepEqual(locations(commander.stages[0]), locations(ordinary.stages[0]))
-  assert.equal(commander.vehicleRefreshRules.length, 3)
+  assert.deepEqual(commander.stages.map(locations), ordinary.stages.map(locations))
+  assert.deepEqual(commander.stages[0].attackSpawns, [[-126.50834, 172.38576], [-167.306875, 194.66318]])
+  assert.equal(commander.vehicleRefreshRules.length, 11)
   assert.equal(commander.deploy.S3.defense[0].icon, 'g1bzc')
   assert.equal(commander.deploy.S2.defense.find((v) => v.icon === 'mtt').num, 3)
   const tank = commander.deploy.S2.defense.find((v) => v.icon === 'qxtk')
   assert.equal(tank.cd, 150)
-  assert.equal(tank.cooldownKnown, false)
+  assert.notEqual(tank.cooldownKnown, false)
+  assert.equal(tank.clientSpawner.mapId, 616)
   assert.equal(ordinary.deploy.S2.defense.find((v) => v.icon === 'qxtk').cd, 90)
   assert.match(map(store, 'winner-takes-all').notes, /MapID=616/)
   assert.ok(commander.vehicleRefreshRules.every((r) => r.uid.startsWith('skyport_pc_commander_')))
   assert.ok(commander.vehicleRefreshRules.every((r) => !ordinary.vehicleRefreshRules.some((o) => o.trigger.value === r.trigger.value)))
   ordinary.stages[1].spawns[0].lat = -999
   assert.notEqual(commander.stages[1].spawns[0].lat, -999)
+})
+
+test('616: Osprey is a PC commander flight reference, never a deployable card or a manual refresh', () => {
+  const { skyportOspreyFor } = load('src/config/skyportOsprey.ts')
+  const mode = 'winner-takes-all'
+  const flight = skyportOspreyFor('skyport', 'pc', mode)
+  for (const args of [['skyport', 'mobile', mode], ['skyport', 'pc', 'attack-defense'],
+    ['skyport', 'pc', 'custom-mode'], ['stormeye', 'pc', mode]]) {
+    assert.equal(skyportOspreyFor(...args), null)
+  }
+  assert.deepEqual(flight.spawn, [-109.49382, 143.61901])
+  assert.equal(flight.speedKmh, 130)
+  assert.equal(flight.respawnSeconds, 60)
+  assert.match(flight.iconUrl, /HUD_Screen_Icon_0117\.png$/)
+  const { deploy, vehicleRefreshRules } = runtime(fresh(), mode).map
+  assert.ok(Object.values(deploy).every(stage => [...stage.attack, ...stage.defense].every(v => v.icon !== 'ymfg')))
+  assert.ok(vehicleRefreshRules.every(rule => rule.vehicle.icon !== 'ymfg'))
+})
+
+test('616: the Osprey overlay is exclusive to the S4 event', () => {
+  const { skyportOspreyFor, ospreyAtStage } = load('src/config/skyportOsprey.ts')
+  const flight = skyportOspreyFor('skyport', 'pc', 'winner-takes-all')
+  assert.equal(ospreyAtStage(flight, 'S4'), flight)
+  for (const id of ['S1', 'S2', 'S3', 'S5', null, undefined]) assert.equal(ospreyAtStage(flight, id), null)
+  assert.equal(ospreyAtStage(null, 'S4'), null)
+})
+
+test('616: Osprey closes the native four curves in order, with tangent arrows and no spur to its generator', () => {
+  const { skyportOspreyFor } = load('src/config/skyportOsprey.ts')
+  const { path, arrows, spawn } = skyportOspreyFor('skyport', 'pc', 'winner-takes-all')
+  const quarter = (path.length - 1) / 4
+  assert.deepEqual(path.at(-1), path[0])
+  assert.deepEqual([0, 1, 2, 3].map(i => path[i * quarter]), [
+    [-118.514852, 139.175344], [-86.291556, 127.863685], [-79.162980, 89.109769], [-112.519236, 102.292797],
+  ])
+  assert.ok(path.every(([lat, lng]) => Math.hypot(lat - spawn[0], lng - spawn[1]) > 0.5))
+  const midpoints = [[-103.106078, 141.334707], [-74.897683, 106.220478], [-96.053352, 89.651258], [-122.431511, 121.235152]]
+  assert.equal(arrows.length, 4)
+  arrows.forEach(({ position, angle }, i) => {
+    const [lat, lng] = path[(i + 0.5) * quarter]
+    assert.ok(Math.hypot(lat - midpoints[i][0], lng - midpoints[i][1]) < 0.00001)
+    const j = path.indexOf(position)
+    assert.ok(j > i * quarter && j < (i + 1) * quarter)
+    const radians = angle * Math.PI / 180
+    const dy = path[j + 1][0] - path[j - 1][0], dx = path[j + 1][1] - path[j - 1][1]
+    assert.ok((dy * Math.cos(radians) + dx * Math.sin(radians)) / Math.hypot(dy, dx) > 0.999)
+  })
+})
+
+test('616: 12 base cards use 16 slots in S1–S3; event hubs do not expose S3 generators', () => {
+  const store = fresh()
+  const { deploy } = runtime(store, 'winner-takes-all').map
+  const cards = Object.values(deploy).flatMap(s => [...s.attack, ...s.defense])
+  assert.equal(cards.length, 12)
+  assert.ok(cards.every(v => v.deployPositions.length === v.num))
+  const positions = cards.flatMap(v => v.deployPositions)
+  assert.equal(positions.length, 16)
+  assert.equal(new Set(positions.map(p => p.join(','))).size, 16)
+  assert.equal(deploy.S1.defense[0].note, '哈夫克2号阵地')
+  assert.deepEqual(deploy.S1.defense[0].deployPositions, [[-97.75912, 130.54365]])
+  assert.deepEqual(deploy.S4, { attack: [], defense: [] })
+  assert.equal(deploy.S3.attack.find(v => v.icon === 'sxzjc').clientSpawner.spawnerIds[0], 'S3_GTI_AAV')
+  assert.equal(deploy.S3.defense[0].icon, 'g1bzc')
+  assert.ok(!cards.some(v => v.icon === 'cfz'))
+  assert.deepEqual(cards.filter(v => v.icon === 'ucb9597').map(v => v.note), ['GTI3号阵地', 'GTI5号阵地'])
+  const unknown = [deploy.S1.defense[0], deploy.S3.defense[0]]
+  for (const v of cards) {
+    if (unknown.includes(v)) {
+      assert.equal(deploymentCountLabel(v), '待确认')
+      assert.equal(v.cooldownKnown, false)
+      assert.equal(v.clientSpawner, undefined)
+      continue
+    }
+    assert.equal(deploymentCountLabel(v), '可重复')
+    assert.notEqual(v.cooldownKnown, false)
+    assert.equal(v.cd, { sxzjc: 90, mtt: 15, ucb9597: 150, qxtk: 150 }[v.icon])
+    assert.equal(v.clientSpawner.mapId, 616)
+    assert.equal(v.clientSpawner.spawnerIds.length, v.num)
+    assert.equal(v.clientSpawner.section, 'standard')
+    assert.equal(v.clientSpawner.singleUse, false)
+    assert.equal(v.clientSpawner.templateVehicleCd, v.cd)
+  }
+  const template = deploy.S1.attack[0]
+  assert.equal(deploymentCountLabel({ ...template, deployCount: 3, deployCountKnown: true }), '3')
+  assert.equal(deploymentCountLabel({ ...template, clientSpawner: { ...template.clientSpawner, mapId: 165 } }), '待确认')
+})
+
+test('S1 landing has eight independent 15s boats; ground rules retain percentage triggers and distinct evidence', () => {
+  const { stages, vehicleRefreshRules, vehicleRefreshPoints } = runtime(fresh(), 'winner-takes-all').map
+  assert.deepEqual(stages.map(s => s.attackVehicles.length), [9, 1, 1, 0])
+  const boats = vehicleRefreshRules.filter(r => r.vehicle.icon === 'cfz')
+  assert.equal(boats.length, 8)
+  assert.equal(new Set(boats.map(r => r.refreshPointUid)).size, 8)
+  assert.deepEqual(boats.map(rule => {
+    const point = vehicleRefreshPoints.find(p => p.uid === rule.refreshPointUid)
+    assert.deepEqual([rule.objective, rule.side, rule.quantity, rule.vehicle.cd], ['S1', 'attack', 1, 15])
+    const context = { mapEvents: ['抢滩登陆'] }
+    assert.deepEqual(stages.map((_, currentStageIndex) =>
+      evaluateVehicleRefreshRule(rule, context, { stages, currentStageIndex }).eligible), [true, false, false, false])
+    return [point.lat, point.lng]
+  }), [
+    [-173.14353, 166.3701], [-171.799788, 173.52202], [-180.998198, 192.44608], [-179.50962, 196.16112],
+    [-173.235885, 194.09832], [-174.680782, 201.28926], [-173.95378, 210.34444], [-171.727295, 216.99902],
+  ])
+  const ground = vehicleRefreshRules.filter(r => r.vehicle.icon !== 'cfz')
+  assert.deepEqual(ground.map(r => r.vehicle.icon), ['lstjp', 'lstjp', 'orvtjc'])
+  assert.ok(ground.every(r => r.trigger.value.includes('低于80%')))
+  assert.equal(ground[1].vehicle.cooldownKnown, false)
+  assert.equal(ground[1].clientSpawner, undefined)
+  for (const rule of [ground[0], ground[2]]) {
+    assert.equal(rule.clientSpawner.section, 'camp')
+    assert.equal(rule.clientSpawner.mapId, 616)
+    assert.equal(rule.vehicle.cd, 40)
+    assert.notEqual(rule.vehicle.cooldownKnown, false)
+    assert.match(rule.note, /40 秒/)
+  }
 })
 
 test('S4 restores only C3 and exact event-hub membership, without inventing activity or refresh rules', () => {
@@ -122,16 +237,22 @@ test('S4 restores only C3 and exact event-hub membership, without inventing acti
     assert.equal(config.zones.find((zone) => zone.stageId === 'S4' && zone.role === 'frontline').verification, 'draft')
     assert.deepEqual(s4.attackBaseZone, [])
     assert.deepEqual(s4.defenseBaseZone, [])
-    assert.deepEqual(result.map.deploy.S4.attack.map((vehicle) => vehicle.icon), ['sxzjc'])
-    assert.deepEqual(result.map.deploy.S4.defense.map((vehicle) => vehicle.icon), ['g1bzc'])
-    assert.ok([...result.map.deploy.S4.attack, ...result.map.deploy.S4.defense].every((vehicle) => vehicle.cooldownKnown === false))
+    if (mode === 'attack-defense') {
+      assert.deepEqual(result.map.deploy.S4.attack.map(v => v.icon), ['sxzjc'])
+      assert.deepEqual(result.map.deploy.S4.defense.map(v => v.icon), ['g1bzc'])
+      assert.equal(result.map.deploy.S4.attack[0].cooldownKnown, false)
+      assert.equal(result.map.deploy.S4.defense[0].cooldownKnown, false)
+    } else {
+      assert.deepEqual(result.map.deploy.S4, { attack: [], defense: [] })
+      assert.ok(config.spawns.filter(s => s.stageId === 'S4').every(s => !s.vehicleDeploy
+        && !s.vehicleCategories.length && !s.deployVehicles.length))
+      assert.ok(!config.notes.includes('沿用 S3 的两栖'))
+    }
     assert.equal(result.map.vehicleRefreshRules.filter((rule) => rule.objective === 'S4').length, 0)
     assert.deepEqual(result.issues, [])
   }
   assert.equal(runtime(store).map.deploy.S4.attack[0].cd, 90)
-  assert.equal(runtime(store, 'winner-takes-all').map.deploy.S4.attack[0].cd, 90)
   assert.equal(runtime(store).map.deploy.S4.defense[0].cd, 90)
-  assert.equal(runtime(store, 'winner-takes-all').map.deploy.S4.defense[0].cd, 150)
   assert.equal(snapshot.source.postEventPhase.activityBoundariesVerified, false)
   if (evidence) {
     assert.equal(evidence.activity.post_event_boundaries_verified, false)
@@ -233,10 +354,95 @@ test('v48 -> v49 updates commander records without moving edited bases, restorin
   assert.equal(updated.spawns.find((s) => s.uid === moved.uid).lat, -222)
   assert.equal(updated.props.filter((p) => p.name === '滑索' && p.stageId === '*').length, 0)
   assert.equal(updated.props.filter((p) => p.name === '滑索' && p.stageId === 'S4').length, 10)
-  assert.equal(updated.vehicleRefreshRules.length, 3)
+  assert.equal(updated.vehicleRefreshRules.length, 11)
   assert.equal(runtime(result, 'winner-takes-all').map.deploy.S2.defense.find((v) => v.icon === 'mtt').num, 3)
   assert.deepEqual(clone(map(result)), beforeAttack)
   assert.deepEqual(normalizeModeConfigStore(result), result)
+})
+
+test('v77 migrates the PC commander once without resetting custom cards, deleted entries, notes or other platforms', () => {
+  const old = fresh()
+  old.version = 77
+  const id = 'winner-takes-all', target = map(old, id)
+  const draft = clone(snapshot.commanderDraft)
+  const { withSkyportPcHotfix } = load('src/config/skyportPcHotfix.ts')
+  const prior = withSkyportPcHotfix(syncModeMapFromAttackDefense('skyport', draft.stages,
+    { skyport: draft.props }, { skyport: draft.deploy }), id)
+  for (const key of ['spawns', 'vehicleRefreshRules', 'vehicleRefreshPoints', 'notes']) target[key] = prior[key]
+  const stock = normalizeModeConfigStore(clone(old))
+  const expected = fresh()
+  assert.deepEqual(runtime(stock, id).map, runtime(expected, id).map)
+  target.spawns[0].name = '一号自定义'
+  target.spawns[1].lat = -231
+  const dock = target.spawns.find(s => s.name === 'GTI3号阵地')
+  Object.assign(dock.deployVehicles[0], { cd: 75, cooldownKnown: true, deployCount: 3, num: 2,
+    deployPositions: [[-125, 112], [-125, 113]] })
+  dock.deployVehicles.splice(1, 1)
+  target.spawns.push({ ...clone(dock), uid: 'custom_dock' })
+  target.spawns.find(s => s.name === '哈夫克1号阵地').deployVehicles = []
+  target.vehicleRefreshRules[0].note = '自定义说明'
+  target.vehicleRefreshRules = target.vehicleRefreshRules.filter(r => r.objective !== 'S3')
+  target.notes += '\n保留我的备注'
+  const before = clone(old)
+  storage.set(MODE_CONFIG_STORAGE_KEY, JSON.stringify(old))
+  const count = writes
+  const migrated = loadModeConfigStore(), result = map(migrated, id)
+  assert.equal(writes, count + 1)
+  assert.deepEqual(clone(map(migrated)), map(before))
+  for (const mode of ['attack-defense', id]) assert.deepEqual(clone(map(migrated, mode, 'mobile')), map(before, mode, 'mobile'))
+  assert.equal(result.spawns[0].name, '一号自定义')
+  assert.equal(result.spawns[0].lat, -126.50834)
+  assert.equal(result.spawns[1].lat, -231)
+  assert.ok(!result.spawns.some(s => s.stageId === 'S1' && s.deployVehicles.some(v => v.icon === 'qxtk')))
+  const cards = result.spawns.find(s => s.uid === dock.uid).deployVehicles
+  assert.equal(cards.length, 1)
+  assert.deepEqual([cards[0].icon, cards[0].cd, cards[0].num, deploymentCountLabel(cards[0])], ['ucb9597', 75, 2, '3'])
+  assert.deepEqual(cards[0].deployPositions, dock.deployVehicles[0].deployPositions)
+  assert.equal(result.spawns.find(s => s.uid === 'custom_dock').deployVehicles[0].icon, 'cfz')
+  assert.equal(result.vehicleRefreshRules[0].note, '自定义说明')
+  assert.ok(!result.vehicleRefreshRules.some(r => r.objective === 'S3'))
+  assert.ok(result.notes.includes('保留我的备注'))
+  assert.equal(result.vehicleRefreshRules.filter(r => r.vehicle.icon === 'cfz').length, 8)
+  result.vehicleRefreshRules.pop()
+  storage.set(MODE_CONFIG_STORAGE_KEY, JSON.stringify(migrated))
+  assert.deepEqual(clone(map(loadModeConfigStore(), id)), clone(result))
+  assert.equal(writes, count + 1)
+})
+
+test('v79 removes only inherited S4 cards, keeping S3, user changes and deleted landing boats intact', () => {
+  const id = 'winner-takes-all', old = fresh()
+  old.version = 78
+  const target = map(old, id)
+  const hubs = target.spawns.filter(s => s.stageId === 'S4')
+  const stage3 = target.spawns.filter(s => s.stageId === 'S3').flatMap(s => s.deployVehicles)
+  for (const [index, icon] of [[0, 'sxzjc'], [3, 'g1bzc']]) {
+    const card = clone(stage3.find(v => v.icon === icon))
+    Object.assign(hubs[index], { deployVehicles: [card], vehicleDeploy: true, vehicleCategories: [card.category] })
+  }
+  hubs[0].name = '自定义前线'
+  hubs[0].lat = -100
+  target.notes = 'S4 为大事件后的 C3 阶段，双方各两个基地，沿用 S3 的两栖装甲运输车和 G1 生成位。C 区主轮廓仅供参考，事件后攻守活动区待核实。\n我的备注'
+  const removed = target.vehicleRefreshRules.pop()
+  target.vehicleRefreshPoints = target.vehicleRefreshPoints.filter(p => p.uid !== removed.refreshPointUid)
+  const migrated = normalizeModeConfigStore(old)
+  const updated = map(migrated, id)
+  assert.deepEqual(runtime(migrated, id).map.deploy.S4, { attack: [], defense: [] })
+  assert.deepEqual(runtime(migrated, id).map.deploy.S3, runtime(old, id).map.deploy.S3)
+  assert.equal(updated.spawns.find(s => s.name === '自定义前线').lat, -100)
+  assert.ok(updated.notes.includes('均不提供载具部署') && updated.notes.endsWith('我的备注'))
+  assert.equal(updated.vehicleRefreshRules.length, 10)
+  assert.equal(updated.vehicleRefreshPoints.length, 10)
+  assert.deepEqual(clone(map(migrated)), clone(map(old)))
+  assert.deepEqual(clone(map(migrated, id, 'mobile')), clone(map(old, id, 'mobile')))
+  const custom = clone(stage3.find(v => v.icon === 'mtt'))
+  hubs[0].deployVehicles.push(custom)
+  hubs[3].deployVehicles[0].num = 2
+  const edited = normalizeModeConfigStore(old)
+  const event = runtime(edited, id).map.deploy.S4
+  assert.deepEqual(event.attack.map(v => v.icon), ['mtt'])
+  assert.equal(event.defense[0].num, 2)
+  assert.deepEqual(map(edited, id).spawns.find(s => s.uid === hubs[0].uid).vehicleCategories, [custom.category])
+  assert.deepEqual(normalizeModeConfigStore(migrated), migrated)
 })
 
 test('Export/import retains unknown cooldown semantics and all new refresh point associations', () => {
@@ -277,7 +483,7 @@ test('v50 adopts 80% for both PC S2 FSV rules while preserving coordinates, note
   old.profiles.push({ ...clone(profile(old, 'attack-defense')), id: 'custom-mode', name: '自定义' })
   const before = clone(old)
   const migrated = normalizeModeConfigStore(old)
-  assert.equal(migrated.version, 74)
+  assert.equal(migrated.version, 83)
   for (const mode of ['attack-defense', 'winner-takes-all']) {
     const updated = map(migrated, mode)
     const rule = updated.vehicleRefreshRules.find((item) => item.objective === 'S2' && item.uid !== 'custom_s2_fsv')

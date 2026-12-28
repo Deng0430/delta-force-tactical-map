@@ -4,7 +4,7 @@ const { createConfigLoader } = require('./lib/load-config-module.cjs')
 const load = createConfigLoader()
 const api = load('src/utils/modeConfigStorage.ts')
 const { withAscentPcWinnerDeployment } = load('src/config/ascentPcWinnerDeployment.ts')
-const { deploymentCountLabel } = load('src/utils/deployVehicleCounts.ts')
+const { deploymentCountLabel, hasConfirmedDeployment } = load('src/utils/deployVehicleCounts.ts')
 const source = load('src/config/ascentPcWinnerDeployData.json')
 const previousStorage = globalThis.localStorage
 globalThis.localStorage = { getItem: () => null }
@@ -48,12 +48,16 @@ test('all 14 bound PC commander entries use source slots, template CD, counts an
     assert.equal(v.clientSpawner.cooldownStatus, 'pc-template-verified')
     assert.equal(v.cd, v.clientSpawner.templateVehicleCd)
   }
-  assert.equal(source.unbound.length, 4)
-  assert.deepEqual(source.unbound.map((e) => [e.stageId, e.side, e.VehicleID]), [
+  assert.equal(source.unbound, undefined)
+  assert.equal(source.rawStandardRows, undefined)
+  assert.doesNotMatch(map(store).notes, /待核入口|均无部署入口/)
+  const absent = [
     ['S1', 'attack', 1103012], ['S1', 'attack', 1103007],
     ['S2', 'defense', 1101002], ['S2', 'defense', 1103012],
-  ])
-  assert.ok(source.rawStandardRows.length)
+  ]
+  for (const [stage, side, id] of absent) {
+    assert.ok(!runtime.map.deploy[stage][side].some(v => v.clientSpawner.vehicleId === id))
+  }
   for (const entry of source.removedLegacy) assert.equal(vehicleFor(store, entry), undefined)
   const once = withAscentPcWinnerDeployment(map(store))
   assert.strictEqual(withAscentPcWinnerDeployment(once), once)
@@ -108,21 +112,57 @@ test('migration preserves custom values, coordinates and deleted entries; does n
   assert.equal(vehicleFor(api.normalizeModeConfigStore(missingHub), newTank), undefined)
 })
 
-test('disabled count switch displays unknown through normalization, runtime and import/export', () => {
-  const entry = source.deployments.find((e) => e.vehicle.deployCountKnown === false)
+test('confirmed S1 includes exactly the seven in-game entries, never ordinary AD, mobile or later stages', () => {
+  const store = api.loadModeConfigStore()
+  const { S1, S2 } = api.buildRuntimeModeData(winner(store), 'pc', 'ascent').map.deploy
+  const values = v => [v.icon, v.num, deploymentCountLabel(v), v.cd]
+  assert.deepEqual(S1.attack.map(values), [
+    ['m1a4zztk', 1, '3', 150], ['tjzsj', 1, '2', 100], ['ucb9597', 1, '3', 150], ['sxzjc', 1, '3', 90],
+  ])
+  assert.deepEqual(S1.defense.map(values), [
+    ['losvjpc', 1, '可重复', 40], ['aakfc', 1, '4', 90], ['m1a4zztk', 1, '3', 150],
+  ])
+  assert.ok([...S1.attack, ...S1.defense].every(v => hasConfirmedDeployment(v.clientSpawner)))
+  assert.ok([...S2.attack, ...S2.defense].every(v => !hasConfirmedDeployment(v.clientSpawner)))
+  for (const profile of store.profiles) for (const platform of ['mobile', 'pc']) {
+    if (profile === winner(store) && platform === 'pc') continue
+    const s1 = api.buildRuntimeModeData(profile, platform, 'ascent').map.deploy.S1
+    assert.ok([...s1.attack, ...s1.defense].every(v => !hasConfirmedDeployment(v.clientSpawner)))
+  }
+})
+
+test('saved PC winner updates only the obsolete note, preserving edits and deleted deployments', () => {
+  const old = api.normalizeModeConfigStore(api.loadModeConfigStore())
+  const note = 'PC胜者攀升部署按MapID601资源配置：车型、生成位、次数开关及上限、模板CD。待核入口：S1攻方LOSV、S1攻方ATV、S2守方防空车、S2守方LOSV；仅保留来源记录，不猜测挂载。'
+  map(old).notes = ['我的备注', note].join('\n')
+  winner(old).platformMaps.mobile.ascent.notes = note
+  const base = spawnFor(old, source.deployments.find(e => e.vehicle.icon === 'aakfc'))
+  base.deployVehicles = base.deployVehicles.filter(v => v.icon !== 'aakfc')
+  base.deployVehicles[0].cd = 77
+  const next = api.normalizeModeConfigStore(old)
+  assert.equal(map(next).notes, ['我的备注', source.note].join('\n'))
+  assert.equal(winner(next).platformMaps.mobile.ascent.notes, note)
+  assert.deepEqual(map(next).spawns, map(old).spawns)
+  map(next).notes = '我的备注'
+  assert.equal(map(api.normalizeModeConfigStore(next)).notes, '我的备注')
+})
+
+test('S1 defender LOSV stays repeatable through normalization, runtime and import/export without inventing a limit', () => {
+  const entry = source.deployments.find(e => e.stageId === 'S1' && e.side === 'defense' && e.vehicle.icon === 'losvjpc')
   assert.equal(entry.vehicle.clientSpawner.singleUse, false)
   assert.equal(entry.vehicle.clientSpawner.singleUseLimit, undefined)
   const store = api.loadModeConfigStore()
   const exported = api.buildOfficialModeData(winner(store), 'pc', 'ascent')
   const v = exported.maps.ascent.deploy.S1.defense.find((v) => v.icon === entry.vehicle.icon)
-  assert.equal(deploymentCountLabel(v), '待确认')
+  assert.equal(deploymentCountLabel(v), '可重复')
+  assert.equal(deploymentCountLabel({ ...v, deployCountKnown: true, deployCount: 5 }), '5')
   const imported = api.importModeConfigData(store, structuredClone(exported))
   const normalized = api.normalizeModeConfigStore(JSON.parse(JSON.stringify(imported.store)))
   assert.equal(vehicleFor(normalized, entry).deployCountKnown, false)
-  assert.equal(deploymentCountLabel(vehicleFor(normalized, entry)), '待确认')
+  assert.equal(deploymentCountLabel(vehicleFor(normalized, entry)), '可重复')
   assert.deepEqual(api.buildOfficialModeData(winner(normalized), 'pc', 'ascent').maps.ascent, exported.maps.ascent)
   const runtime = api.buildRuntimeModeData(winner(normalized), 'pc', 'ascent')
-  assert.equal(deploymentCountLabel(runtime.map.deploy.S1.defense.find((v) => v.icon === entry.vehicle.icon)), '待确认')
+  assert.equal(deploymentCountLabel(runtime.map.deploy.S1.defense.find((v) => v.icon === entry.vehicle.icon)), '可重复')
   v.deployPositions[0][0] = 999
   assert.notEqual(vehicleFor(store, entry).deployPositions[0][0], 999)
   assert.notEqual(vehicleFor(normalized, entry).deployPositions[0][0], 999)

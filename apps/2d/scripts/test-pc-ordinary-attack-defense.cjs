@@ -41,7 +41,7 @@ function legacy() {
 
 test('fresh defaults and all PC ordinary data entry points use only MapIDs 75/33/302/107', () => {
   const store = api.loadModeConfigStore()
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   assert.deepEqual(Object.values(snapshot.maps).map((x) => x.source.mapId), [75, 33, 302, 107])
   for (const [id, data] of Object.entries(snapshot.maps)) {
     const target = map(store, id)

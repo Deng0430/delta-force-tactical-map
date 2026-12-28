@@ -38,6 +38,8 @@ export class SurfaceDetail {
 export function applySurfaceDetail(material: THREE.MeshStandardMaterial,texture: THREE.DataTexture,category: number,worldVarying='vSourceWorld',enabled={value:1}): void {
   const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey()
   const {width,height,size,gutter,cell}=texture.userData as Record<string,number>
+  const density = [1.25, 2.5, 6, 1, 4, 1.5, 5, .8][category] ?? 1.25
+  const contrast = [.2, .14, .12, .18, .1, .22, .1, .15][category] ?? .15
   material.onBeforeCompile=(shader,renderer)=>{
     previous.call(material,shader,renderer)
     shader.uniforms.microSurface={value:texture}
@@ -47,7 +49,7 @@ export function applySurfaceDetail(material: THREE.MeshStandardMaterial,texture:
 float microFade=microSurfaceEnabled*(1.0-smoothstep(18.0,70.0,length(vViewPosition)));
 vec3 microAxis=abs(normalize(cross(dFdx(${worldVarying}),dFdy(${worldVarying}))));
 vec2 microUv=(microAxis.y>microAxis.x && microAxis.y>microAxis.z) ? ${worldVarying}.xz : (microAxis.x>microAxis.z ? ${worldVarying}.zy : ${worldVarying}.xy);
-microUv *= ${category===4?'2.0':'1.2'};
+microUv *= ${density.toFixed(2)};
 vec2 microDx=dFdx(microUv),microDy=dFdy(microUv);
 float microFootprint=max(length(microDx),length(microDy))*${size}.0;
 microFade*=1.0-smoothstep(1.5,4.0,microFootprint);
@@ -55,7 +57,7 @@ vec4 microPacked=vec4(0.5,0.5,roughness,0.5);
 if (microFade>0.001) {
   vec2 coord=(vec2(${category%4*cell+gutter}.0,${Math.floor(category/4)*cell+gutter}.0)+fract(microUv)*${size}.0)/vec2(${width}.0,${height}.0);
   microPacked=textureGrad(microSurface,coord,microDx*${size}.0/vec2(${width}.0,${height}.0),microDy*${size}.0/vec2(${width}.0,${height}.0));
-  diffuseColor.rgb*=mix(1.0,microPacked.a*(255.0/128.0),microFade*0.5);
+  diffuseColor.rgb*=mix(1.0,microPacked.a*(255.0/128.0),microFade*${contrast.toFixed(2)});
 }
 `)
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -66,11 +68,11 @@ if (microFade>0.001) {
   vec3 qx=dFdx(-vViewPosition),qy=dFdy(-vViewPosition);
   vec3 tx=qx*microDy.y-qy*microDx.y,bx=-qx*microDy.x+qy*microDx.x;
   float inv=inversesqrt(max(max(dot(tx,tx),dot(bx,bx)),1e-12));
-  vec2 microN=(microPacked.rg*2.0-1.0)*microFade*0.5;
+  vec2 microN=(microPacked.rg*2.0-1.0)*microFade*0.28;
   normal=normalize(normal+tx*inv*microN.x+bx*inv*microN.y);
 }
 `)
   }
-  material.customProgramCacheKey=()=>`${previousKey}:micro-surface-v1:${category}:${worldVarying}`
+  material.customProgramCacheKey=()=>`${previousKey}:micro-surface-v2:${category}:${worldVarying}`
   material.needsUpdate=true
 }

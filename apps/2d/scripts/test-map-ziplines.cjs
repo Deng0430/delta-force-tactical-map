@@ -96,8 +96,9 @@ test('v53 zipline migration retains edited positions, missing nodes, mobile, oth
   assert.deepEqual(clone(old), saved)
 })
 
-test('Ascent recovers four long-rope pairs and five native vertical ropes in both PC modes', () => {
+test('Ascent renders four spans and five vertical ropes per mode from independent PC and mobile sources', () => {
   const store = loadModeConfigStore()
+  const phone = load('src/config/phoneUpdateData.json')
   assert.equal(ascent.props.length, 18)
   assert.match(ascent.source.verticalFlag, /bIsVerticalZipline=true/)
   assert.ok(Object.values(ascent.legacyByMode).flat().every((p) => p.markerDifferenceMeters < 2))
@@ -112,8 +113,15 @@ test('Ascent recovers four long-rope pairs and five native vertical ropes in bot
     assert.equal(display.connections.length, 4)
     assert.equal(display.markers.filter((p) => p.zipline.orientation === 'vertical').length, 5)
     const mobile = buildRuntimeModeData(profile(store, mode), 'mobile', 'ascent').map.props.filter((p) => p.name === '滑索')
-    assert.equal(new Set(mobile.map((p) => `${p.lat}:${p.lng}`)).size, 4)
-    assert.ok(mobile.every((p) => !p.zipline))
+    const endpoints = (props) => props.map(({ lat, lng, zipline }) => ({ lat, lng, zipline }))
+      .sort((a, b) => a.lat - b.lat || a.lng - b.lng)
+    assert.equal(mobile.length, 18)
+    assert.deepEqual(endpoints(mobile), endpoints(phone[mode].ascent.props.filter((p) => p.zipline)))
+    const pcIds = new Set(ropes.map((p) => p.zipline.lineId))
+    assert.ok(mobile.every((p) => !pcIds.has(p.zipline.lineId)))
+    const mobileDisplay = buildMapPropZiplineDisplay(mobile)
+    assert.equal(mobileDisplay.connections.length, 4)
+    assert.equal(mobileDisplay.markers.filter((p) => p.zipline.orientation === 'vertical').length, 5)
   }
 })
 

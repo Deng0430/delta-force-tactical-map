@@ -2,8 +2,10 @@ import type { ModeDeployVehicle, ModeMapOverride, ModeMapProp, VehicleSpawnerInf
 import snapshot from './flashpointPcWinnerData.json'
 import { normalizeDeploymentCount } from '../utils/deployVehicleCounts'
 
-export const FLASHPOINT_PC_WINNER_NOTE = '2026-11-13 临界点PC胜者同步MapID603：3阶段、5据点及活动判定轮廓，11个复活Hub、13项部署与18个生成位；静态模板CD仅保留为来源信息，界面CD、可部署数量与累计部署次数保留原配置，不由生成器个数推定。Camp原表无显式触发条件，不等同于地图自然刷新；S2/S3 ORV生成器ID未唯一对应，保留待核实，不补造坐标/阈值。'
-export const FLASHPOINT_PC_LIMIT_NOTE = '2026-11-13 临界点PC胜者：仅对7项已关联部署载具应用Standard阶段/阵营/车型限额；S1攻方轮式突击炮3、突击车3、侦察直升机2，S1守方防空车3，S2攻方轮式突击炮1、S3双方轮式突击炮各1。不补建未关联部署点，不修改CD、同时部署数量或ATV；静态限额不跨阶段累加，线上重置/覆盖机制仍待核实。'
+const previousMapNote = '2026-11-13 临界点PC胜者同步MapID603：3阶段、5据点及活动判定轮廓，11个复活Hub、13项部署与18个生成位；静态模板CD仅保留为来源信息，界面CD、可部署数量与累计部署次数保留原配置，不由生成器个数推定。Camp原表无显式触发条件，不等同于地图自然刷新；S2/S3 ORV生成器ID未唯一对应，保留待核实，不补造坐标/阈值。'
+const previousLimitNote = '2026-11-13 临界点PC胜者：仅对7项已关联部署载具应用Standard阶段/阵营/车型限额；S1攻方轮式突击炮3、突击车3、侦察直升机2，S1守方防空车3，S2攻方轮式突击炮1、S3双方轮式突击炮各1。不补建未关联部署点，不修改CD、同时部署数量或ATV；静态限额不跨阶段累加，线上重置/覆盖机制仍待核实。'
+export const FLASHPOINT_PC_WINNER_NOTE = '临界点 PC 胜者为王：3 个阶段、5 个据点、11 个基地，13 项部署共 18 个生成位。'
+export const FLASHPOINT_PC_LIMIT_NOTE = '轮式突击炮冷却 150 秒，侦察直升机 100 秒，突击车 80 秒。ATV 可重复部署。'
 const copy = (points: number[][]): [number, number][] => points.map(([lat, lng]) => [lat, lng])
 const builtin = (uid: string) => uid.startsWith('builtin_wta_flashpoint_')
 const dataKey = (value: unknown) => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
@@ -39,7 +41,7 @@ export function withFlashpointPcWinnerData(current: ModeMapOverride): ModeMapOve
         && d.spawnUid === spawn.uid && d.vehicle.icon === vehicle.icon)
       if (!entry) return vehicle
       return { ...vehicle,
-        // 静态生成器模板不是线上部署CD的最终依据；不要改写/隐藏现有配置。
+        // 载具数量和位置独立于冷却及累计次数，手动修改优先。
         num: entry.legacyVehicle && vehicle.num !== entry.legacyVehicle.num ? vehicle.num : entry.vehicle.num,
         deployPositions: vehicle.deployPositions?.length ? copy(vehicle.deployPositions) : copy(entry.vehicle.deployPositions),
         clientSpawner: structuredClone(entry.vehicle.clientSpawner) as VehicleSpawnerInfo,
@@ -77,7 +79,7 @@ export function withFlashpointPcWinnerData(current: ModeMapOverride): ModeMapOve
   const notes = current.notes.split('\n').includes(FLASHPOINT_PC_WINNER_NOTE) ? current.notes
     : [current.notes, FLASHPOINT_PC_WINNER_NOTE].filter(Boolean).join('\n')
   const next = { ...current, zones, objectives, spawns, props, notes }
-  const limited = withFlashpointPcWinnerDeploymentLimits(next)
+  const limited = withFlashpointPcDeploymentReview(withFlashpointPcWinnerDeploymentLimits(next))
   if (dataKey(limited) === dataKey(current)) return current
   return { ...limited, updatedAt: Date.now() }
 }
@@ -105,6 +107,37 @@ export function withFlashpointPcWinnerDeploymentLimits(current: ModeMapOverride)
   const notes = current.notes.split('\n').includes(FLASHPOINT_PC_LIMIT_NOTE) ? current.notes
     : [current.notes, FLASHPOINT_PC_LIMIT_NOTE].filter(Boolean).join('\n')
   return changed || notes !== current.notes ? { ...current, spawns, notes, updatedAt: Date.now() } : current
+}
+
+/** v76：只同步已关联的旧默认 CD 和 ATV 次数，不重建入口、复活点或条件刷新。 */
+export function withFlashpointPcDeploymentReview(current: ModeMapOverride): ModeMapOverride {
+  if (current.mapId !== 'flashpoint') return current
+  const spawns = current.spawns.map(spawn => {
+    const deployVehicles = spawn.deployVehicles.map(vehicle => {
+      const entry = snapshot.deployments.find(d => d.stageId === spawn.stageId && d.side === spawn.side
+        && d.spawnUid === spawn.uid && d.vehicle.icon === vehicle.icon)
+      if (!entry?.legacyVehicle) return vehicle
+      const info = vehicle.clientSpawner
+      const source = entry.vehicle.clientSpawner
+      if (info && (info.platform !== 'pc' || info.mapId !== source.mapId || info.vehicleId !== source.vehicleId
+        || info.section !== source.section || dataKey(info.spawnerIds) !== dataKey(source.spawnerIds))) return vehicle
+      const syncCd = vehicle.cooldownKnown !== false && vehicle.cd === entry.legacyVehicle.cd && vehicle.cd !== entry.vehicle.cd
+      const repeat = entry.vehicle.deployCountKnown === false && vehicle.deployCountKnown === undefined
+        && normalizeDeploymentCount(vehicle.deployCount) === entry.legacyVehicle.deployCount
+      if (!syncCd && !repeat) return vehicle
+      return { ...vehicle, ...(syncCd ? { cd: entry.vehicle.cd } : {}),
+        ...(repeat ? { deployCountKnown: false } : {}),
+        clientSpawner: info ?? structuredClone(source) as VehicleSpawnerInfo }
+    })
+    return deployVehicles.some((v, index) => v !== spawn.deployVehicles[index]) ? { ...spawn, deployVehicles } : spawn
+  })
+  const lines = current.notes.split('\n')
+  const notes = lines.map(line => line === previousMapNote ? FLASHPOINT_PC_WINNER_NOTE
+    : line === previousLimitNote ? FLASHPOINT_PC_LIMIT_NOTE : line)
+    .filter((line, index, all) => (line !== FLASHPOINT_PC_WINNER_NOTE && line !== FLASHPOINT_PC_LIMIT_NOTE)
+      || all.indexOf(line) === index).join('\n')
+  return notes !== current.notes || spawns.some((s, i) => s !== current.spawns[i])
+    ? { ...current, spawns, notes, updatedAt: Date.now() } : current
 }
 
 /** v64：只撤回 v63 自动写入的临界点 CD，不重新同步区域或覆盖后续编辑。 */

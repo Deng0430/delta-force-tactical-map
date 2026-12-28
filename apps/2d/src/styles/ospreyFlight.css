@@ -1,0 +1,20 @@
+.leaflet-marker-icon.osprey-flight-spawn {
+  box-sizing: border-box;
+  padding: 2px;
+  background: #092536;
+  border: 1px solid #71dcff;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #08131b, 0 2px 4px #0008;
+}
+.osprey-flight-direction svg { display: block; pointer-events: none; }
+.leaflet-tooltip.osprey-flight-tip {
+  background: #101b22;
+  border: 1px solid #71dcff;
+  border-radius: 2px;
+  padding: 6px 10px;
+  color: #e9faff;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.osprey-flight-tip strong { color: #71dcff; }
+.osprey-flight-tip.leaflet-tooltip-top::before { border-top-color: #71dcff; }

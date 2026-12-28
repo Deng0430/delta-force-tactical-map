@@ -2,6 +2,45 @@
   "verifiedAt": "2026-11-12",
   "coordinateSystem": "UE local XY centimeters to Leaflet CRS.Simple; horizontal distance, not geographic coordinates",
   "maps": {
+    "fault": {
+      "tileUrl": "https://game.gtimg.cn/images/dfm/cp/a20240729directory/img/map_dc/{z}_{x}_{y}.jpg",
+      "mapUnitsXY": [256, 256],
+      "worldCenterXYcm": [202270.23639120653, -189915.4855239154],
+      "worldExtentXYcm": [77508.9829499068, 77508.9829499068],
+      "worldToMapPlaneFromBlender": [[1, 0], [0, 1]],
+      "sourceNote": "手游几何与应用攻防据点配准，未独立核验 PC 模型。",
+      "registration": {
+        "source": "mobile/map-models/fault/plain-main/package-metadata.json",
+        "anchors": 5,
+        "evidence": "Five matching objective origins. Four exact outline matches at 1 cm tolerance; B2 differs by up to 0.30 m."
+      }
+    },
+    "colosseum": {
+      "tileUrl": "https://game.gtimg.cn/images/dfm/cp/a20240729directory/img/map_dsc/{z}_{x}_{y}.jpg",
+      "mapUnitsXY": [256, 256],
+      "worldCenterXYcm": [108600, -89900],
+      "worldExtentXYcm": [100000, 100000],
+      "worldToMapPlaneFromBlender": [[1, 0], [0, 1]],
+      "sourceNote": "手游几何与应用攻防据点配准。C1、C2 沿用应用当前的占领区。",
+      "registration": {
+        "source": "mobile/map-models/colosseum/plain-main/package-metadata.json",
+        "anchors": 9,
+        "evidence": "Nine matching objective origins; app D2/D3 correspond to native D3/D4. Seven matching outlines independent of the center fit."
+      }
+    },
+    "brokentrack": {
+      "tileUrl": "https://game.gtimg.cn/images/dfm/cp/a20240729directory/img/map_dg/{z}_{x}_{y}.jpg",
+      "surfaceReferenceTileUrl": "https://game.gtimg.cn/images/dfm/cp/a20240729directory/img/map_dg/{z}_{x}_{y}.jpg",
+      "mapUnitsXY": [256, 256],
+      "worldCenterXYcm": [90032.06542668902, -79049.95419140036],
+      "worldExtentXYcm": [70061.92450414573, 70061.92450414573],
+      "worldToMapPlaneFromBlender": [[0, 1], [-1, 0]],
+      "sourceNote": "高度取自手游静态模型。PC 几何尚未独立核验。",
+      "registration": {
+        "source": "apps/2d/src/config/mapMetricCalibration.json#brokentrack",
+        "evidence": "B bridge and C1/C2 roof outlines at zoom 3."
+      }
+    },
     "skyport": {
       "tileUrl": "https://game.gtimg.cn/images/dfm/cp/a20240729directory/img/map_tjg/{z}_{x}_{y}.jpg",
       "surfaceReferenceTileUrl": "https://game.gtimg.cn/images/dfm/cp/a20240729directory/img/map_tjg/{z}_{x}_{y}.jpg",

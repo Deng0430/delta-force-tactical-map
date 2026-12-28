@@ -139,11 +139,13 @@ export default function PointMarkers({
 
   return (
     <>
-      {/* 防线区域（官网"区域"对象，虚线边框）：仅当前激活阶段 */}
+      {/* 防线与占领区只显示边界，交互由下方据点图标承担。 */}
       {frontlineVisible && activeStage.zone ? (
         <Polygon
           key={`zone-${activeStage.id}`}
           positions={activeStage.zone.latlngs}
+          className="demo-map-frontline"
+          interactive={false}
           pathOptions={{
             color: pointOwnColor(activeStatus, view),
             weight: 2.5,
@@ -151,9 +153,6 @@ export default function PointMarkers({
             opacity: 0.9,
             fillColor: pointOwnColor(activeStatus, view),
             fillOpacity: 0,
-            className: 'demo-map-frontline',
-            // 绘制工具激活时禁用交互：否则多边形拦截鼠标事件，战斗区域内无法绘制
-            interactive,
           }}
         />
       ) : null}
@@ -167,6 +166,8 @@ export default function PointMarkers({
             <Polygon
               key={`cap-${activeStage.id}-${point.name}`}
               positions={point.capturable}
+              className="demo-map-capture"
+              interactive={false}
               pathOptions={{
                 color,
                 weight: 2.2,
@@ -174,9 +175,6 @@ export default function PointMarkers({
                 opacity: 0.85,
                 fillColor: color,
                 fillOpacity: 0.1,
-                className: 'demo-map-capture',
-                // 绘制工具激活时禁用交互：据点可占领区域（战斗区域主体）不再拦截绘制
-                interactive,
               }}
             />
           )

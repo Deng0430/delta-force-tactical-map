@@ -71,7 +71,7 @@ test('Derail loads its mode- and platform-specific geometry, deployments and tic
 test('an untouched prior save migrates to the same runtime data as a fresh install', () => {
   const stock = api.normalizeModeConfigStore(api.loadModeConfigStore())
   const next = api.normalizeModeConfigStore(legacyStore())
-  assert.equal(next.version, 74)
+  assert.equal(next.version, 83)
   for (const mode of modes) for (const platform of platforms) {
     assert.deepEqual(comparable(derail(next, mode, platform)), comparable(derail(stock, mode, platform)))
   }

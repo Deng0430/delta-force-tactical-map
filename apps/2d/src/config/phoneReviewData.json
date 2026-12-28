@@ -1,0 +1,966 @@
+{
+  "33": {
+    "mode": "attack-defense",
+    "id": "ember",
+    "weapons": [],
+    "limitsOff": [
+      "0:1103007:S1_GTI_ATV:S1_GTI_ATV2",
+      "1:1101001:S2_GTI_Tank",
+      "1:1101003:S2_Hvk_Lav"
+    ],
+    "stages": {}
+  },
+  "54": {
+    "mode": "attack-defense",
+    "id": "ascent",
+    "weapons": [
+      {
+        "uid": "sync_ascent_prop-144",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -175.5308,
+        "lng": 196.31546,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-146",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -173.1141,
+        "lng": 197.4794,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Iceland_FixedWeapon_BP_SceneMachineGun_C_1",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -109.6122,
+        "lng": 112.60122,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-145",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -169.7026,
+        "lng": 198.5573,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-96",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -152.71626,
+        "lng": 212.43222,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-0",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -122.5032,
+        "lng": 99.45422,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-143",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -167.17354,
+        "lng": 187.87818,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-47",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -140.42666,
+        "lng": 124.21402,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-50",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -130.1684,
+        "lng": 118.01702,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-51",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -133.68692,
+        "lng": 124.38512,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-97",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -132.85822,
+        "lng": 191.81936,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-98",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -144.5902,
+        "lng": 186.96184,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-2",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -120.61594,
+        "lng": 88.45122,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_ascent_prop-49",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -111.47788,
+        "lng": 89.00356,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Iceland_Breakthrough_FixedWeapon_BP_SceneShoreGun_C_2",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -94.80564,
+        "lng": 68.05158,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Iceland_Breakthrough_FixedWeapon_BP_SceneShoreGun_C_3",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -136.85724,
+        "lng": 80.1698,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "0:1101001:Tank_S1_Attack1",
+      "0:1103012:Jeep_S1_Attack",
+      "0:1201003:AgainstBoat_S1_Attack",
+      "0:1301002:Heli_S1_Attack1",
+      "0:1101006:Tank_S1_Attack2",
+      "0:1101001:Tank_S1_Defend1",
+      "0:1101002:AntiAirTank_S1_Defend",
+      "0:1103012:Jeep_S1_Defend",
+      "1:1101001:Tank_S1_Attack1",
+      "1:1103007:ATV_S2_Attack",
+      "1:1101005:Tank_S1_Attack2",
+      "1:1103007:ATV_S2_Attack2",
+      "1:1101001:Tank_S2_Defend",
+      "1:1101005:Tank_S2_Defend2",
+      "1:1103012:Jeep_S2_Defend",
+      "1:1101004:Wheeltank_S2_Attack",
+      "2:1101003:IFV_S3_Attack",
+      "3:1103007:ATV_S4_Attack:ATV_S4_Attack2",
+      "3:1301008:Heli_S1_Attack1",
+      "3:1301008:Heli_S4_Defend"
+    ],
+    "stages": {}
+  },
+  "107": {
+    "mode": "attack-defense",
+    "id": "trench",
+    "weapons": [
+      {
+        "uid": "android_Retrowar_FixedWeapon_BP_SceneAAGun_C_0",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -103.3983833,
+        "lng": 53.1662333,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Retrowar_FixedWeapon_BP_SceneAAGun_C_1",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -99.7096667,
+        "lng": 198.4268,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Retrowar_FixedWeapon_BP_SceneAAGun_LD3000_C_2",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -165.9923333,
+        "lng": 203.9836,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-56",
+        "stageId": "S4",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -170.4738333,
+        "lng": 127.4085,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-75",
+        "stageId": "S5",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -177.9831667,
+        "lng": 68.9722333,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-57",
+        "stageId": "S4",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -180.0586667,
+        "lng": 106.7147667,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-19",
+        "stageId": "S2",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -103.5445333,
+        "lng": 103.1501,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-0",
+        "stageId": "S1",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -108.0046333,
+        "lng": 87.1206,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-37",
+        "stageId": "S3",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -91.2500667,
+        "lng": 157.4033,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-18",
+        "stageId": "S2",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -92.0298667,
+        "lng": 138.4192,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_trench_prop-55",
+        "stageId": "S4",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -182.1333333,
+        "lng": 139.5370667,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "0:1101001:S1_GTI_Tank",
+      "1:1101001:S2_GTI_Tank",
+      "3:1101005:S4_GTI_GTQ",
+      "4:1101001:S5_GTI_Tank",
+      "4:1103007:S5_GTI_ATV:S5_GTI_ATV2",
+      "4:1101001:S5_Hvk_Tank"
+    ],
+    "stages": {}
+  },
+  "111": {
+    "mode": "attack-defense",
+    "id": "brokentrack",
+    "weapons": [
+      {
+        "uid": "sync_brokentrack_prop-1",
+        "stageId": "S1",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -151.5639491,
+        "lng": 188.7385808,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_brokentrack_prop-53",
+        "stageId": "S4",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -149.965349,
+        "lng": 83.7449405,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_brokentrack_prop-54",
+        "stageId": "S4",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -124.2624724,
+        "lng": 70.711763,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_brokentrack_prop-0",
+        "stageId": "S1",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -125.4646661,
+        "lng": 188.1299906,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_brokentrack_prop-52",
+        "stageId": "S3",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -90.1264133,
+        "lng": 106.0409381,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_brokentrack_prop-51",
+        "stageId": "S2",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -88.9908892,
+        "lng": 153.5421169,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "0:1101001:S1_GTI_TANK1",
+      "0:1103012:S1_GTI_JEEP1",
+      "0:1103007:S1_GTI_ATV1:S1_GTI_ATV2:S1_GTI_ATV3",
+      "0:1103012:S1_GTI_JEEP2",
+      "0:1103007:S1_GTI_ATV4:S1_GTI_ATV6",
+      "1:1101004:S2_GTI_WHEEL1",
+      "1:1103012:S2_GTI_JEEP1",
+      "1:1103007:S2_GTI_ATV1:S2_GTI_ATV2:S2_GTI_ATV3",
+      "1:1101004:S2_HAAVK_WHEEL1",
+      "2:1103012:S3_GTI_JEEP1",
+      "2:1103007:S3_GTI_ATV4:S3_GTI_ATV5",
+      "2:1101004:S3_GTI_WHEEL1",
+      "2:1103007:S3_GTI_ATV1:S3_GTI_ATV2:S3_GTI_ATV3",
+      "2:1101003:S3_HAAVK_G1",
+      "3:1103012:S4_GTI_JEEP1",
+      "3:1103007:S4_GTI_ATV1:S4_GTI_ATV2",
+      "3:1101004:S4_GTI_WHEEL1",
+      "3:1103007:S4_GTI_ATV4:S4_GTI_ATV5"
+    ],
+    "stages": {}
+  },
+  "151": {
+    "mode": "attack-defense",
+    "id": "fault",
+    "weapons": [
+      {
+        "uid": "sync_fault_prop-2",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -139.1079015,
+        "lng": 121.7755568,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-3",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -141.3966943,
+        "lng": 183.9663871,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-5",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -102.1574489,
+        "lng": 132.3826629,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-7",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -62.489221,
+        "lng": 120.5731414,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-9",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -103.3528458,
+        "lng": 85.3562943,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-10",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -142.2354099,
+        "lng": 63.6412113,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-4",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -109.7684119,
+        "lng": 161.8304754,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-6",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -79.2613157,
+        "lng": 166.7985963,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-8",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -174.7661168,
+        "lng": 108.9430572,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-0",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -174.9505857,
+        "lng": 101.1900461,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "sync_fault_prop-1",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -80.957532,
+        "lng": 156.781022,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "0:1301002:S1_GTI_heil",
+      "0:1101003:S1_GTI_LAV",
+      "0:1103007:S1_GTI_ATV:S1_GTI_ATV2:S1_GTI_ATV3",
+      "0:1101002:S1_Hvk_LavAA",
+      "0:1103007:S1_Hvk_ATV:S1_Hvk_ATV2:S1_Hvk_ATV3",
+      "1:1101004:S1_GTI_LAV",
+      "1:1103007:S2_GTI_ATV:S2_GTI_ATV2:S2_GTI_ATV3",
+      "1:1301008:S1_GTI_heil",
+      "1:1301007:S1_GTI_F35:S1_GTI_F35_2",
+      "1:1101002:S2_Hvk_LavAA",
+      "1:1103007:S2_Hvk_ATV:S2_Hvk_ATV2:S2_Hvk_ATV3",
+      "1:1301005:S2_Hvk_Bheil",
+      "1:1301007:S1_Hvk_F35:S1_Hvk_F35_2",
+      "2:1103007:S3_GTI_ATV:S3_GTI_ATV2:S3_GTI_ATV3",
+      "2:1301007:S3_GTI_F35",
+      "2:1103007:S3_Hvk_ATV",
+      "2:1301007:S3_Hvk_F35",
+      "2:1103007:S3_Hvk_ATV2:S3_Hvk_ATV3"
+    ],
+    "stages": {
+      "android_fault_S1_GTI_Camp_AA_S1": "S2"
+    }
+  },
+  "601": {
+    "mode": "winner-takes-all",
+    "id": "ascent",
+    "weapons": [
+      {
+        "uid": "builtin_wta_ascent_prop-56",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -175.5308,
+        "lng": 196.31546,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-58",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -173.1141,
+        "lng": 197.4794,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Iceland_FixedWeapon_BP_SceneMachineGun_C_1",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -109.6122,
+        "lng": 112.60122,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-57",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -169.7026,
+        "lng": 198.5573,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-52",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -152.71626,
+        "lng": 212.43222,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-0",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -122.5032,
+        "lng": 99.45422,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-55",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -167.17354,
+        "lng": 187.87818,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-47",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -140.42666,
+        "lng": 124.21402,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-50",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -130.1684,
+        "lng": 118.01702,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-51",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -133.68692,
+        "lng": 124.38512,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-53",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -132.85822,
+        "lng": 191.81936,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-54",
+        "stageId": "*",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -144.5902,
+        "lng": 186.96184,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-2",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -120.61594,
+        "lng": 88.45122,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_ascent_prop-49",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -111.47788,
+        "lng": 89.00356,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Iceland_Breakthrough_FixedWeapon_BP_SceneShoreGun_C_2",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -94.80564,
+        "lng": 68.05158,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Iceland_Breakthrough_FixedWeapon_BP_SceneShoreGun_C_3",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -136.85724,
+        "lng": 80.1698,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "0:1101001:Tank_S1_Defend1",
+      "0:1103012:Jeep_S1_Defend"
+    ],
+    "stages": {}
+  },
+  "602": {
+    "mode": "winner-takes-all",
+    "id": "ember",
+    "weapons": [],
+    "limitsOff": [
+      "0:1103007:S1_GTI_ATV:S1_GTI_ATV2"
+    ],
+    "stages": {}
+  },
+  "605": {
+    "mode": "winner-takes-all",
+    "id": "trench",
+    "weapons": [
+      {
+        "uid": "android_Retrowar_FixedWeapon_BP_SceneAAGun_C_0",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -103.3983833,
+        "lng": 53.1662333,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Retrowar_FixedWeapon_BP_SceneAAGun_C_1",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -99.7096667,
+        "lng": 198.4268,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "android_Retrowar_FixedWeapon_BP_SceneAAGun_LD3000_C_2",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -165.9923333,
+        "lng": 203.9836,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-27",
+        "stageId": "S4",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -170.4738333,
+        "lng": 127.4085,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-29",
+        "stageId": "S5",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -177.9831667,
+        "lng": 68.9722333,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-28",
+        "stageId": "S4",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -180.0586667,
+        "lng": 106.7147667,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-24",
+        "stageId": "S2",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -103.5445333,
+        "lng": 103.1501,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-0",
+        "stageId": "S1",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -108.0046333,
+        "lng": 87.1206,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-25",
+        "stageId": "S3",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -91.2500667,
+        "lng": 157.4033,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-23",
+        "stageId": "S2",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -92.0298667,
+        "lng": 138.4192,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_trench_prop-26",
+        "stageId": "S4",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -182.1333333,
+        "lng": 139.5370667,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "3:1101005:S4_GTI_GTQ",
+      "4:1101001:S5_GTI_Tank",
+      "4:1103007:S5_GTI_ATV:S5_GTI_ATV2"
+    ],
+    "stages": {}
+  },
+  "606": {
+    "mode": "winner-takes-all",
+    "id": "brokentrack",
+    "weapons": [
+      {
+        "uid": "builtin_wta_brokentrack_prop-1",
+        "stageId": "S1",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -151.5639491,
+        "lng": 188.7385808,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_brokentrack_prop-53",
+        "stageId": "S4",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -149.965349,
+        "lng": 83.7449405,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_brokentrack_prop-54",
+        "stageId": "S4",
+        "name": "固定机枪",
+        "icon": "q_gdjq",
+        "lat": -124.2624724,
+        "lng": 70.711763,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_brokentrack_prop-0",
+        "stageId": "S1",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -125.4646661,
+        "lng": 188.1299906,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_brokentrack_prop-52",
+        "stageId": "S3",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -90.1264133,
+        "lng": 106.0409381,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_brokentrack_prop-51",
+        "stageId": "S2",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -88.9908892,
+        "lng": 153.5421169,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "0:1103007:S1_GTI_ATV1:S1_GTI_ATV2:S1_GTI_ATV3",
+      "0:1103007:S1_GTI_ATV4:S1_GTI_ATV6"
+    ],
+    "stages": {}
+  },
+  "611": {
+    "mode": "winner-takes-all",
+    "id": "fault",
+    "weapons": [
+      {
+        "uid": "builtin_wta_fault_prop-2",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -139.1079015,
+        "lng": 121.7755568,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-3",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -141.3966943,
+        "lng": 183.9663871,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-5",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -102.1574489,
+        "lng": 132.3826629,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-7",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -62.489221,
+        "lng": 120.5731414,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-9",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -103.3528458,
+        "lng": 85.3562943,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-10",
+        "stageId": "*",
+        "name": "固定防空炮",
+        "icon": "q_gdaap",
+        "lat": -142.2354099,
+        "lng": 63.6412113,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-4",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -109.7684119,
+        "lng": 161.8304754,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-6",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -79.2613157,
+        "lng": 166.7985963,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-8",
+        "stageId": "*",
+        "name": "火神炮",
+        "icon": "q_hsp",
+        "lat": -174.7661168,
+        "lng": 108.9430572,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-0",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -174.9505857,
+        "lng": 101.1900461,
+        "verification": "confirmed"
+      },
+      {
+        "uid": "builtin_wta_fault_prop-1",
+        "stageId": "*",
+        "name": "岸防炮",
+        "icon": "q_afp",
+        "lat": -80.957532,
+        "lng": 156.781022,
+        "verification": "confirmed"
+      }
+    ],
+    "limitsOff": [
+      "0:1103007:S1_GTI_ATV:S1_GTI_ATV2:S1_GTI_ATV3",
+      "0:1103007:S1_Hvk_ATV:S1_Hvk_ATV2:S1_Hvk_ATV3",
+      "1:1103007:S2_GTI_ATV:S2_GTI_ATV2:S2_GTI_ATV3",
+      "1:1103007:S2_Hvk_ATV:S2_Hvk_ATV2:S2_Hvk_ATV3",
+      "2:1103007:S3_GTI_ATV:S3_GTI_ATV2:S3_GTI_ATV3",
+      "2:1103007:S3_Hvk_ATV",
+      "2:1103007:S3_Hvk_ATV2:S3_Hvk_ATV3"
+    ],
+    "stages": {
+      "android_fault_S1_GTI_Camp_AA_S1": "S2"
+    }
+  }
+}

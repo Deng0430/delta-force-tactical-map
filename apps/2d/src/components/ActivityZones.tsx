@@ -68,10 +68,13 @@ export default function ActivityZones({ stages, capturedStageIndex, view, visibl
 
   return (
     <>
+      {/* Leaflet 在创建 SVG 时决定交互与类名；pathOptions 随后只更新样式。 */}
       {zone.map((z) => (
         <Polygon
           key={z.key}
           positions={z.latlngs}
+          className="demo-map-activity"
+          interactive={false}
           pathOptions={{
             color: z.color,
             weight: 2,
@@ -79,9 +82,6 @@ export default function ActivityZones({ stages, capturedStageIndex, view, visibl
             dashArray: z.dash,
             fillColor: z.color,
             fillOpacity: 0,
-            className: 'demo-map-activity',
-            // 第九轮：活动区纯视觉背景，永久禁用交互（无选中/高亮/提示）
-            interactive: false,
           }}
         />
       ))}

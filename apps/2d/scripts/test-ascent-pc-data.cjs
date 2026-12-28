@@ -75,7 +75,7 @@ test('snapshot retains current PC provenance, original geometry and explicit S4 
 })
 test('fresh PC defaults in both modes expose source boundaries, props and post-event geometry', () => {
   const store = fresh()
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   for (const mode of modes) {
     assertRegions(store, mode)
     const config = map(store, mode)
@@ -126,13 +126,14 @@ test('tactical HTML export callback uses the active mode geometry/props and the 
     vehiclesBucketOf: () => ({}), buildingsBucketOf: () => ({}), operatorsBucketOf: () => ({}),
     connectionsBucketOf: () => ({}), teamsBucketOf: () => ({}), routesBucketOf: () => ({}), fieldSupportsBucketOf: () => ({}),
     mapId: 'ascent', platformProps: { ascent: rawProps }, config: { name: '攀升' }, view: 'attack',
-    ui: { layers: { props: true }, propVis: {} }, isBeginnerDemo: true,
+    ui: { layers: { props: true, ospreyFlight: true }, propVis: {} }, mapFlight: null, isBeginnerDemo: true,
     buildTacticalHtml: async (params) => { exported = params; return 'HTML' }, downloadText: () => assert.fail('Demo probe must not download'),
   }
   const invoke = vm.runInNewContext(`${code}\ninvoke`, context)
   await invoke('all', 'S5', 2)
   assert.equal(exported.stages, active.stages)
   assert.equal(exported.propsList, active.props)
+  assert.equal(exported.ospreyFlight, null)
   assert.equal(exported.capturedStageIndex, 4)
   assert.equal(exported.snapshots.find((s) => s.stageId === 'S5').capturedStageIndex, 4)
   assert.equal(exported.stages[4].points[0].capturable.length, 21)
@@ -197,7 +198,7 @@ test('source update is one-time; editor changes and official/backup roundtrips s
   storage.set(api.MODE_CONFIG_STORAGE_KEY, JSON.stringify(legacy()))
   writes = 0
   const loaded = api.loadModeConfigStore()
-  assert.equal(loaded.version, 74)
+  assert.equal(loaded.version, 83)
   assert.equal(writes, 1)
   api.loadModeConfigStore()
   assert.equal(writes, 1)

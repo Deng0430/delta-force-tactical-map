@@ -4471,38 +4471,8 @@
         ]
       },
       "S4": {
-        "attack": [
-          {
-            "name": "两栖装甲运输车",
-            "icon": "sxzjc",
-            "legendKey": "nav_sxzjc",
-            "cd": 90,
-            "num": 1,
-            "note": "大事件后进攻基地 1",
-            "allowTeammate": false,
-            "badge": "载",
-            "category": "apc",
-            "iconUrl": "/icons/vehicles/legend/两栖车.png",
-            "spawnUid": "spawn_pc_skyport_hotfix565_s3_attack_hub_afterbigevent",
-            "cooldownKnown": false
-          }
-        ],
-        "defense": [
-          {
-            "name": "LAV G1步战车",
-            "icon": "g1bzc",
-            "cd": 150,
-            "num": 1,
-            "note": "大事件后防守基地 2",
-            "allowTeammate": false,
-            "badge": "步",
-            "category": "ifv",
-            "deployCount": 1,
-            "iconUrl": "/icons/vehicles/mobile-hud/HUD_Screen_Icon_0107.png",
-            "cooldownKnown": false,
-            "spawnUid": "spawn_pc_skyport_hotfix565_s3_defend_hub_afterbigevent2"
-          }
-        ]
+        "attack": [],
+        "defense": []
       }
     },
     "vehicleRefreshPoints": [

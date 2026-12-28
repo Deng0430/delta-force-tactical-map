@@ -1,7 +1,7 @@
 {
   "name": "map-tools",
   "private": true,
-  "version": "0.2.1-beta.2",
+  "version": "0.3.0-beta.1",
   "description": "三角洲行动全面战场战术地图编辑与推演工具",
   "type": "module",
   "scripts": {
@@ -11,6 +11,8 @@
     "preview": "vite preview",
     "preview:pages": "vite preview --mode pages --host 127.0.0.1",
     "desktop:dev": "node scripts/desktop.cjs dev",
+    "desktop:unified": "node scripts/desktop.cjs dev --config src-tauri/tauri.unified.conf.json",
+    "build:win:unified": "node scripts/desktop.cjs build --config src-tauri/tauri.unified.conf.json --bundles nsis",
     "build:desktop-web": "npm run build -- --mode release && node scripts/prepare-desktop-assets.cjs",
     "build:win": "node scripts/desktop.cjs build --bundles nsis",
     "test:desktop": "node --test scripts/test-desktop-shell.cjs",
@@ -41,7 +43,8 @@
     "react-dom": "^19.2.8",
     "react-leaflet": "^5.0.0",
     "typescript": "~6.0.2",
-    "vite": "^8.2.0"
+    "vite": "^8.2.0",
+    "yauzl": "2.10.0"
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.30.1",

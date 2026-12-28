@@ -832,14 +832,16 @@
       "spawnUid": "spawn_ad_pc_skyport_s1_attack_ytnfab",
       "side": "attack",
       "marker": [
-        -177.952,
-        209.915
+        -126.50834,
+        172.38576
       ],
-      "sourceHubActor": "S0_Attack_Hub_Mid",
+      "sourceHubActor": "S1_Attack_Hub_Land",
       "sourceField": "SpawnAreas",
-      "sourceCampActors": [],
+      "sourceCampActors": [
+        "Base_S1_Attack_Land"
+      ],
       "areaIds": [
-        "BaseSpawn_S0_Attack_DOWN"
+        "BaseSpawn_S1_Attack_DOWN"
       ],
       "unresolvedAreaIds": []
     },
@@ -849,14 +851,16 @@
       "spawnUid": "spawn_ad_pc_skyport_s1_attack_6jug1a",
       "side": "attack",
       "marker": [
-        -183.429,
-        182.264
+        -167.306875,
+        194.66318
       ],
-      "sourceHubActor": "S0_Attack_Hub_Up",
+      "sourceHubActor": "S1_Attack_Hub_Mid",
       "sourceField": "SpawnAreas",
-      "sourceCampActors": [],
+      "sourceCampActors": [
+        "Base_S1_Attack_Sea"
+      ],
       "areaIds": [
-        "BaseSpawn_S0_Attack_UP"
+        "BaseSpawn_S1_Attack_DOWN"
       ],
       "unresolvedAreaIds": []
     },
@@ -1185,6 +1189,27 @@
     }
   ],
   "areas": [
+    {
+      "id": "BaseSpawn_S1_Attack_DOWN",
+      "points": [
+        [
+          -129.286678,
+          174.176038
+        ],
+        [
+          -128.758104,
+          174.794952
+        ],
+        [
+          -129.252684,
+          175.348113
+        ],
+        [
+          -129.798159,
+          175.002457
+        ]
+      ]
+    },
     {
       "id": "BaseSpawn_S0_Attack_DOWN",
       "points": [

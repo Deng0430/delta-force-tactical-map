@@ -42,47 +42,48 @@ function renderWithApp(app) {
 }
 
 test('each app uses the same toolbar, layers and styles; only 3D supplies the view switch', () => {
-  for (const app of ['2d', '3d']) {
-    const source = read(`apps/${app}/src/App.tsx`)
-    assert.match(source, /import Toolbar from '@deltaforce\/ui\/Toolbar'/)
-    assert.match(source, /import LeftPanel from '@deltaforce\/ui\/LeftPanel'/)
-    assert.match(source, /<LeftPanel[\s\S]*?<WargamePanel[\s\S]*?<\/LeftPanel>/)
-    assert.equal(read(`apps/${app}/src/index.css`).trim(), "@import '../../../packages/ui/styles/tactical.css';")
-    assert.match(read(`apps/${app}/src/styles/mobile.css`), /^@import ['"]\.\.\/\.\.\/\.\.\/\.\.\/packages\/ui\/styles\/mobile\.css['"];$/m)
-    if (app === '3d') assert.match(source, /<MapViewSwitch mapId=\{mapId\} \/>/)
-    else assert.doesNotMatch(source, /MapViewSwitch|MapWorkspace|ThreeMapView/)
-  }
+  const source = read(`apps/2d/src/App.tsx`)
+  assert.match(source, /import Toolbar from '@deltaforce\/ui\/Toolbar'/)
+  assert.match(source, /import LeftPanel from '@deltaforce\/ui\/LeftPanel'/)
+  assert.match(source, /<LeftPanel[\s\S]*?<WargamePanel[\s\S]*?<\/LeftPanel>/)
+  assert.equal(read(`apps/2d/src/index.css`).trim(), "@import '../../../packages/ui/styles/tactical.css';")
+  assert.match(read(`apps/2d/src/styles/mobile.css`), /^@import ['"]\.\.\/\.\.\/\.\.\/\.\.\/packages\/ui\/styles\/mobile\.css['"];$/m)
+  assert.doesNotMatch(source, /MapViewSwitch|MapWorkspace|ThreeMapView/)
+  const plugin = read('apps/3d/src/App.tsx')
+  assert.match(plugin, /from '\.\.\/\.\.\/2d\/src\/App'/)
+  assert.match(plugin, /<Workbench renderer=\{renderer\} \/>/)
+  assert.match(plugin, /ViewSwitch: MapViewSwitch/)
+  assert.match(plugin, /Workspace: MapWorkspace/)
+  assert.match(source, /<renderer\.ViewSwitch mapId=\{mapId\} \/>/)
+  assert.match(read('apps/3d/src/main.tsx'), /2d\/src\/styles\/mobile\.css/)
 })
 
 test('both hosts bind their data and controls to the same simulation panel and objective sidebar', () => {
-  for (const app of ['2d', '3d']) {
-    const source = read(`apps/${app}/src/App.tsx`)
-    const adapter = read(`apps/${app}/src/components/WargamePanel.tsx`)
-    assert.match(source, /import PointPanel from '@deltaforce\/ui\/PointPanel'/)
-    assert.match(source, /applyTacticalRoundAction\(state, tacticalRoundStageId/)
-    assert.match(source, /battleContextForStageChange\(currentWargame\.battleContext/)
-    assert.match(adapter, /from '@deltaforce\/ui\/WargamePanel'/)
-    assert.match(adapter, /<SharedWargamePanel \{\.\.\.props\} bindings=\{bindings\}/)
-    assert.match(adapter, /platform\.downloadText\(filename, html, 'text\/html'\)/)
-  }
+  const source = read(`apps/2d/src/App.tsx`)
+  const adapter = read(`apps/2d/src/components/WargamePanel.tsx`)
+  assert.match(source, /import PointPanel from '@deltaforce\/ui\/PointPanel'/)
+  assert.match(source, /applyTacticalRoundAction\(state, tacticalRoundStageId/)
+  assert.match(source, /battleContextForStageChange\(currentWargame\.battleContext/)
+  assert.match(adapter, /from '@deltaforce\/ui\/WargamePanel'/)
+  assert.match(adapter, /<SharedWargamePanel \{\.\.\.props\} bindings=\{bindings\}/)
+  assert.match(adapter, /platform\.downloadText\(filename, html, 'text\/html'\)/)
 })
 
 test('both flattened renderers forward final drawing and group moves to scoped shared editing', () => {
-  for (const app of ['2d', '3d']) {
-    const host = read(`apps/${app}/src/App.tsx`)
-    const view = read(`apps/${app}/src/components/MapView.tsx`)
-    const layers = read(`apps/${app}/src/components/LayerManager.tsx`)
-    assert.match(host, /import useTacticalEditing, .* from '@deltaforce\/ui\/useTacticalEditing'/)
-    assert.match(host, /useTacticalEditing\(activeTacticalContextKey, tacticalRoundStageId, view,/)
-    assert.match(host, /onCommitSelectionMove=\{handleCommitSelectionMove\}/)
-    assert.match(host, /onCommitDraw=\{handleCommitDraw\}/)
-    assert.match(view, /onCommitSelectionMove=\{onCommitSelectionMove\}/)
-    assert.match(view, /onCommitDraw=\{onCommitDraw\}/)
-    assert.match(layers, /commit: onCommitSelectionMoveRef\.current/)
-    assert.doesNotMatch(layers, /onMoveVehiclesRef|onMoveOperatorsRef|onMoveTeamsRef/)
-  }
+  const host = read(`apps/2d/src/App.tsx`)
+  const view = read(`apps/2d/src/components/MapView.tsx`)
+  const layers = read(`apps/2d/src/components/LayerManager.tsx`)
+  assert.match(host, /import useTacticalEditing, .* from '@deltaforce\/ui\/useTacticalEditing'/)
+  assert.match(host, /useTacticalEditing\(activeTacticalContextKey, tacticalRoundStageId, view,/)
+  assert.match(host, /onCommitSelectionMove=\{handleCommitSelectionMove\}/)
+  assert.match(host, /onCommitDraw=\{handleCommitDraw\}/)
+  assert.match(view, /onCommitSelectionMove=\{onCommitSelectionMove\}/)
+  assert.match(view, /onCommitDraw=\{onCommitDraw\}/)
+  assert.match(layers, /commit: onCommitSelectionMoveRef\.current/)
+  assert.doesNotMatch(layers, /onMoveVehiclesRef|onMoveOperatorsRef|onMoveTeamsRef/)
+  assert.match(read('apps/3d/src/components/MapView.tsx'), /2d\/src\/components\/MapView'/)
   const workspace = read('apps/3d/src/components/MapWorkspace.tsx')
-  assert.match(workspace, /<FlatMapView \{\.\.\.props\} active=\{true\} presentation=\{mode\}/)
+  assert.match(workspace, /<FlatMapView \{\.\.\.props\} config=\{config\} presentation=\{mode\}/)
 })
 
 test('shared point sidebar displays current ownership and treats later points as defending', () => {
@@ -139,16 +140,16 @@ test('both app React instances render the common toolbar with their own map data
 })
 
 test('both map editors use the shared toolbar controls, overlay scrollbars and stylesheet', () => {
-  for (const app of ['2d', '3d']) {
-    const workbench = read(`apps/${app}/src/components/ModeConfigWorkbench.tsx`)
-    assert.match(workbench, /<WorkspaceLogo \/>/)
-    assert.match(workbench, /<FactionViewControl view=\{view\} onView=\{setView\} \/>/)
-    assert.match(workbench, /返回战术地图/)
-    assert.match(workbench, /floating menu="editor-stage"/)
-    assert.equal(read(`apps/${app}/src/styles/mode-config-v2.css`).trim(), "@import '../../../../packages/ui/styles/editor.css';")
-    for (const panel of ['ModeAssetPalette', 'ModeConfigEditor']) {
-      assert.match(read(`apps/${app}/src/components/${panel}.tsx`), /<PanelScrollBody[^>]+className="mode-editor-scroll"/)
-    }
+  assert.match(read('apps/3d/src/components/ModeConfigWorkbench.tsx'), /2d\/src\/components\/ModeConfigWorkbench'/)
+  assert.match(read('apps/3d/src/mode-config-main.tsx'), /2d\/src\/mode-config-main'/)
+  const workbench = read(`apps/2d/src/components/ModeConfigWorkbench.tsx`)
+  assert.match(workbench, /<WorkspaceLogo \/>/)
+  assert.match(workbench, /<FactionViewControl view=\{view\} onView=\{setView\} \/>/)
+  assert.match(workbench, /返回战术地图/)
+  assert.match(workbench, /floating menu="editor-stage"/)
+  assert.equal(read(`apps/2d/src/styles/mode-config-v2.css`).trim(), "@import '../../../../packages/ui/styles/editor.css';")
+  for (const panel of ['ModeAssetPalette', 'ModeConfigEditor']) {
+    assert.match(read(`apps/2d/src/components/${panel}.tsx`), /<PanelScrollBody[^>]+className="mode-editor-scroll"/)
   }
 })
 

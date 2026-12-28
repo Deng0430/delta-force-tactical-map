@@ -77,10 +77,10 @@ test('PC winner Stormeye snapshot contains the physical five-stage map, not disp
   assert.equal(source.deployments.length, 29)
   assert.equal(source.refreshUpdates.length, 9)
   assert.equal(new Set(source.refreshUpdates.map((entry) => entry.uid)).size, 9)
-  assert.deepEqual(source.unconditionalCamp, [{ spawnerId: 'bird_S1_Attack2', vehicleId: 1301005 }])
-  assert.deepEqual(source.unresolvedDeployments.map((entry) => [entry.stageId, entry.vehicleId, entry.spawnerId]), [
-    ['S1', 1201003, 'ship_S1_attack2'], ['S2', 1201003, 'ship_S1_attack2'],
-  ])
+  assert.equal(source.unconditionalCamp, undefined)
+  assert.equal(source.unresolvedDeployments, undefined)
+  assert.ok(source.deployments.every(({ vehicle }) => vehicle.clientSpawner.section === 'standard'
+    && !vehicle.clientSpawner.spawnerIds.includes('ship_S1_attack2')))
   // The tracked snapshot is sufficient for app use; extraction provenance is optional for installed users.
   const root = path.resolve(__dirname, '..')
   if (source.source.files.every((file) => fs.existsSync(path.join(root, file.path)))) {
@@ -90,7 +90,7 @@ test('PC winner Stormeye snapshot contains the physical five-stage map, not disp
 
 test('fresh installation really loads native activity/capture regions, objective positions and base Hub coordinates', () => {
   const store = fresh(), map = mapOf(store)
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   assertNativeGeometry(store)
   for (const stage of source.stages) for (const expected of stage.spawns) {
     const spawn = map.spawns.find((item) => item.uid === expected.uid)
@@ -109,10 +109,58 @@ test('fresh installation really loads native activity/capture regions, objective
     assert.equal(vehicle.cd, deployment.vehicle.cd)
     assert.equal(vehicle.num, deployment.vehicle.num)
     assert.equal(vehicle.deployCount ?? 1, deployment.vehicle.deployCount ?? 1)
+    assert.equal(vehicle.deployCountKnown, deployment.vehicle.deployCountKnown)
+    assert.equal(vehicle.cd, vehicle.clientSpawner.templateVehicleCd)
+    assert.equal(vehicle.deployCount, vehicle.clientSpawner.singleUseLimit ?? 1)
+    assert.equal(vehicle.deployCountKnown === false, !vehicle.clientSpawner.singleUse)
     assert.notEqual(vehicle.cooldownKnown, false)
     if (vehicle.clientSpawner) assert.deepEqual(normalizeVehicleSpawnerInfo(vehicle.clientSpawner), vehicle.clientSpawner)
   }
   assert.equal(withStormeyePcWinnerData(map), map)
+})
+
+test('v76 PC winner deployment update preserves user edits, shared slots, refresh rules and all other modes', () => {
+  const current = fresh()
+  const old = structuredClone(current)
+  old.version = 76
+  const map = mapOf(old)
+  const vehicles = m => m.spawns.flatMap(s => s.deployVehicles)
+  for (const v of vehicles(map)) {
+    v.cd = v.icon === 'mtt' ? 5 : v.icon === 'f45azdj' ? 100 : 90
+    v.deployCount = 1
+    delete v.deployCountKnown
+  }
+  const saved = structuredClone(old)
+  const next = api.normalizeModeConfigStore(old)
+  assert.deepEqual(old, saved)
+  const actual = mapOf(next)
+  assert.deepEqual(stable(actual), stable(mapOf(api.normalizeModeConfigStore(current))))
+  assert.deepEqual(actual.vehicleRefreshRules, map.vehicleRefreshRules)
+  assert.deepEqual(actual.vehicleRefreshPoints, map.vehicleRefreshPoints)
+  assertOtherContextsUnchanged(next, api.normalizeModeConfigStore(current))
+  const s4 = actual.spawns.filter(s => s.stageId === 'S4' && s.side === 'defense' && s.deployVehicles.length)
+  assert.equal(s4.length, 2)
+  for (const icon of ['mtt', 'ucb9597']) {
+    const [first, second] = s4.map(s => s.deployVehicles.find(v => v.icon === icon))
+    assert.deepEqual(first.deployPositions, second.deployPositions)
+    assert.equal(first.num, icon === 'mtt' ? 2 : 1)
+    assert.equal(first.deployCount, 1)
+  }
+  const find = (m, icon) => vehicles(m).find(v => v.icon === icon)
+  Object.assign(find(map, 'ucb9597'), { cd: 37, deployCount: 4, num: 5, deployPositions: [[-1, 2]] })
+  find(map, 'mtt').deployCount = 7
+  const removed = map.spawns.find(s => s.deployVehicles.some(v => v.icon === 'aakfc'))
+  removed.deployVehicles = []
+  map.notes = '自定义备注'
+  const edited = mapOf(api.normalizeModeConfigStore(old))
+  assert.deepEqual(find(edited, 'ucb9597'), find(map, 'ucb9597'))
+  assert.equal(find(edited, 'mtt').deployCount, 7)
+  assert.notEqual(find(edited, 'mtt').deployCountKnown, false)
+  assert.equal(find(edited, 'mtt').cd, 15)
+  assert.equal(find(edited, 'aakfc'), undefined)
+  assert.equal(edited.notes, map.notes)
+  Object.assign(find(actual, 'ucb9597'), { cd: 90, deployCount: 1 })
+  assert.deepEqual(stable(mapOf(api.normalizeModeConfigStore(next))), stable(actual))
 })
 
 test('runtime initialization does not read ignored extraction directories or depend on raw source files', () => {

@@ -73,7 +73,11 @@ test('Skyport MapID165 binds the corrected hubs, vehicle generation XY, and inde
     if (stage.id === 'S1' && spawn.side === 'attack') assert.match(verified.sourceHubActor, /^S1_Attack_Hub_/)
   }
   const winner = api.buildRuntimeModeData(profile(store, 'winner-takes-all'), 'pc', 'skyport').map
-  assert.notDeepEqual(winner.stages[0].attackSpawns, data.stages[0].attackSpawns)
+  assert.deepEqual(winner.stages[0].attackSpawns, data.stages[0].attackSpawns)
+  assert.notEqual(winner.stages[0].attackSpawns[0], data.stages[0].attackSpawns[0])
+  assert.equal(winner.deploy.S1.attack[0].clientSpawner.mapId, 616)
+  assert.equal(data.deploy.S1.attack[0].clientSpawner.mapId, 165)
+  assert.ok(!data.vehicleRefreshRules.some(r => r.vehicle.icon === 'cfz'))
 })
 
 test('v73 patches pristine v72 only in PC ordinary Ember and Skyport, then runs no further changes', () => {
@@ -83,7 +87,7 @@ test('v73 patches pristine v72 only in PC ordinary Ember and Skyport, then runs 
   const next = api.normalizeModeConfigStore(old)
   const unchanged = api.normalizeModeConfigStore({ ...old, version: 73 })
   const stock = api.normalizeModeConfigStore(fresh())
-  assert.equal(next.version, 74)
+  assert.equal(next.version, 83)
   assert.deepEqual(json(old), before)
   assert.deepEqual(json(profile(next, 'winner-takes-all')), json(profile(unchanged, 'winner-takes-all')))
   assert.deepEqual(json(profile(next, 'custom-data')), json(profile(unchanged, 'custom-data')))

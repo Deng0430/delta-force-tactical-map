@@ -166,9 +166,7 @@ test('新用户四份配置隔离，PC 胜者共用热更且保持独立模板�
     if (platform === 'mobile') assert.deepEqual(dataOf(winner), dataOf(attack))
     else {
       const locations = (spawns) => spawns.map(({ uid, lat, lng }) => ({ uid, lat, lng }))
-      const prior = load('src/config/skyportPcAttackDefenseData.json').previousMap
-      assert.deepEqual(locations(winner.spawns), locations(prior.spawns))
-      assert.deepEqual(locations(winner.spawns.filter((s) => s.stageId !== 'S1')), locations(attack.spawns.filter((s) => s.stageId !== 'S1')))
+      assert.deepEqual(locations(winner.spawns), locations(attack.spawns))
       assert.deepEqual(winner.objectives, attack.objectives)
       // Air stations are inserted independently by each mode; their stable UIDs
       // may differ while location, height, stage and all other data stay equal.
@@ -178,10 +176,10 @@ test('新用户四份配置隔离，PC 胜者共用热更且保持独立模板�
       assert.equal(attack.vehicleRefreshRules.length, 3)
       assert.ok(attack.spawns.some((spawn) => spawn.deployVehicles.some((vehicle) => vehicle.icon === 'g1bzc')))
       assert.ok(winner.spawns.some((spawn) => spawn.deployVehicles.some((vehicle) => vehicle.icon === 'g1bzc')))
-      assert.equal(winner.vehicleRefreshRules.length, 3)
+      assert.equal(winner.vehicleRefreshRules.filter(rule => rule.vehicle.icon === 'cfz').length, 8)
     }
     assert.ok(winner.notes.includes(platform === 'pc' ? 'MapID=616' : '临时底稿'))
-    assert.equal(winner.vehicleRefreshRules.length, platform === 'pc' ? 3 : 0)
+    assert.equal(winner.vehicleRefreshRules.length, platform === 'pc' ? 11 : 0)
     assert.notEqual(winner.spawns[0].deployVehicles, attack.spawns[0].deployVehicles)
   }
   mapOf(store, 'attack-defense', 'pc').spawns[0].deployVehicles[0].cd = 555
@@ -229,7 +227,7 @@ test('迁移保留已有天际港编辑，只为缺失模式从同端已有攻�
     if (platform === 'mobile') assert.deepEqual(dataOf(mapOf(migrated, 'winner-takes-all', platform)), dataOf(mapOf(migrated, 'attack-defense', platform)))
     else {
       assert.deepEqual(mapOf(migrated, 'winner-takes-all', platform).spawns.map(({ uid, lat, lng }) => ({ uid, lat, lng })), mapOf(migrated, 'attack-defense', platform).spawns.map(({ uid, lat, lng }) => ({ uid, lat, lng })))
-      assert.equal(mapOf(migrated, 'winner-takes-all', platform).vehicleRefreshRules.length, 3)
+      assert.equal(mapOf(migrated, 'winner-takes-all', platform).vehicleRefreshRules.length, 11)
     }
   }
   mapOf(migrated, 'winner-takes-all', 'pc').notes = '胜者独立编辑'

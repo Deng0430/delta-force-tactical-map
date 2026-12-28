@@ -22,6 +22,9 @@ import type {
 } from '../types'
 import { platform } from '../platform'
 import { styledDivIcon } from './markerDom'
+import type { OspreyFlight } from '../config/skyportOsprey'
+import { createOspreyFlightLayer } from './ospreyFlightLayer'
+import ospreyFlightCss from '../styles/ospreyFlight.css?inline'
 import { POINT_ICON_BASE } from '../config/points'
 import { TEAMS } from '../config/operators'
 import { buildingUnitOf } from '../config/buildingUnits'
@@ -78,6 +81,7 @@ export interface ExportParams {
   skillActions?: OperatorSkillAction[]
   /** 道具是否显示 + 按类型开关 */
   showProps: boolean
+  ospreyFlight?: OspreyFlight | null
   /** 与主地图的室内图开关一致；旧调用默认显示已注册的室内图。 */
   showInteriors?: boolean
   /** 各室内图层的独立选择。 */
@@ -109,6 +113,7 @@ export interface ExportParams {
 /** 收集全部图片 URL（载具/职业/据点/复活点/道具），返回 base64 映射 */
 async function collectImages(p: ExportParams, resolveUrl: (url: string) => string = (url) => url): Promise<Record<string, string>> {
   const urls = new Set<string>()
+  if (p.ospreyFlight) urls.add(p.ospreyFlight.iconUrl)
   const exportStageIds = p.stageMode === 'all' && p.stages.length ? p.stages.map((stage) => stage.id)
     : [p.stages[p.capturedStageIndex]?.id ?? '']
   const tileTemplates = new Set(exportStageIds.map((id) => p.config.stageTileUrls?.[id] ?? p.config.tileUrl))
@@ -229,6 +234,7 @@ export async function buildTacticalHtml(p: ExportParams): Promise<string> {
     }])),
     skillActions: p.skillActions ?? [],
     showProps: p.showProps,
+    ospreyFlight: p.ospreyFlight ?? undefined,
     interiorOverlays: p.config.interiorOverlays?.filter((overlay) => imgs[overlay.url]) ?? [],
     propVis: p.propVis,
     propsList: p.propsList,
@@ -253,6 +259,7 @@ export async function buildTacticalHtml(p: ExportParams): Promise<string> {
 <style>
   html, body { margin: 0; height: 100%; background: #0e1112; font-family: "Microsoft YaHei", system-ui, sans-serif; }
   #map { width: 100vw; height: 100vh; background: #0e1112; }
+  ${p.ospreyFlight ? ospreyFlightCss : ''}
   .support-export-tooltip { width: 240px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 8px 12px; white-space: normal; line-height: 1.55; }
   .board-head { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000;
     background: rgba(14,17,18,.92); border: 1px solid #2b3135; border-radius: 4px; color: #eaebeb;
@@ -885,6 +892,9 @@ staticStages.forEach((st, idx) => {
 });
 // 单阶段导出显示当前阶段；全部导出显示每个阶段的活动区与复活点。
 const curStage = D.stages[D.capturedStageIndex];
+${p.ospreyFlight ? `if (!overviewStatic && curStage?.id === D.ospreyFlight.stageId) {
+  (${createOspreyFlightLayer.toString()})(L, D.ospreyFlight, img(D.ospreyFlight.iconUrl), true).addTo(staticLayer);
+}` : ''}
 const visibleSpawnStages = overviewStatic ? RAW.stages : (curStage ? [curStage] : []);
 visibleSpawnStages.forEach((visibleStage) => {
   // 当前阶段攻/守活动区：与正式版 ActivityZones 的阵营配色保持一致。

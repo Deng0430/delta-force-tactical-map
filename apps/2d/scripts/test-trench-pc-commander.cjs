@@ -27,7 +27,7 @@ test('MapID605 snapshot routes five phases, seven objectives, sixteen active bas
   assert.equal(source.source.mode, 'winner-takes-all')
   assert.equal(source.source.installedPaksVerified, 255)
   const store = fresh(), m = map(store), runtime = api.buildRuntimeModeData(winner(store), 'pc', 'trench')
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   assert.deepEqual(runtime.issues, [])
   assert.equal(m.stages.length, 5); assert.equal(m.objectives.length, 7)
   assert.equal(m.spawns.length, 16); assert.equal(m.zones.length, 22)
@@ -160,7 +160,7 @@ test('deleted deployment cards/stages remain deleted, and the v72 migration is s
   try {
     globalThis.localStorage = { getItem: () => json, setItem: (_key, value) => { json = value; writes++ } }
     const first = api.loadModeConfigStore()
-    assert.equal(first.version, 74); assert.equal(writes, 1)
+    assert.equal(first.version, 83); assert.equal(writes, 1)
     const result = map(first)
     assert.deepEqual(result.spawns.find((s) => s.uid === spawn.uid).deployVehicles, [])
     assert.equal(result.spawns.some((s) => s.stageId === 'S5'), false)

@@ -130,6 +130,14 @@ export default function MapMeasureTool({ active, metersPerMapUnit, surfaceManife
       const toHeight = finished ? selectedHeight(heights[1]) : null
       const spatial = horizontal === null ? null : spatialMapDistance(horizontal, fromHeight, toHeight)
       readoutLabel.textContent = spatial === null ? '水平距离' : '空间直线距离'
+      readoutLabel.title = '两端点在三维空间中直接连接的线段长度，不沿地形或道路累计，也不代表无遮挡。'
+      if (line) {
+        const options = line.options as L.PolylineOptions & { measureHeights?: [number | null, number | null] }
+        if (!options.measureHeights || options.measureHeights[0] !== fromHeight || options.measureHeights[1] !== toHeight) {
+          options.measureHeights = [fromHeight, toHeight]
+          line.redraw()
+        }
+      }
       readout.textContent = horizontal === null ? calibrated ? '— 米' : '暂不可用' : formatMapDistance(spatial ?? horizontal)
       horizontalValue.textContent = `水平 ${horizontal === null ? '—' : formatMapDistance(horizontal)}`
       heightValue.textContent = `高差 ${fromHeight === null || toHeight === null ? '—' : signedHeight(toHeight-fromHeight)}`
@@ -229,7 +237,7 @@ export default function MapMeasureTool({ active, metersPerMapUnit, surfaceManife
         reset()
         start = L.latLng(event.latlng.lat, event.latlng.lng)
         pointMarker(start)
-        line = L.polyline([start, start], { pane: paneName, color, weight: 2, dashArray: '6 4', interactive: false }).addTo(layers)
+        line = L.polyline([start, start], { pane: paneName, color, weight: 2, dashArray: '6 4', interactive: false, className: 'map-measure-line' }).addTo(layers)
         clear.disabled = false
         loadHeight(0, start)
         updateReadouts()

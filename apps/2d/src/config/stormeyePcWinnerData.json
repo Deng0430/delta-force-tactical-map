@@ -3962,6 +3962,7 @@
         "category": "helo",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/legend/固定翼.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -78.48750457716407,
@@ -4012,13 +4013,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -164.2765009180298,
@@ -4081,7 +4083,7 @@
         "allowTeammate": false,
         "badge": "载",
         "category": "apc",
-        "deployCount": 1,
+        "deployCount": 3,
         "iconUrl": "/icons/vehicles/legend/两栖车.png",
         "deployPositions": [
           [
@@ -4141,7 +4143,7 @@
         "allowTeammate": false,
         "badge": "防",
         "category": "ifv",
-        "deployCount": 1,
+        "deployCount": 3,
         "iconUrl": "/icons/vehicles/legend/nav_fkc.png",
         "deployPositions": [
           [
@@ -4195,12 +4197,12 @@
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
         "category": "water",
-        "deployCount": 1,
+        "deployCount": 3,
         "deployPositions": [
           [
             -121.5641733849898,
@@ -4252,12 +4254,12 @@
       "vehicle": {
         "name": "GTQ-35轻型坦克",
         "icon": "qxtk",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "轻",
         "category": "tank",
-        "deployCount": 1,
+        "deployCount": 2,
         "iconUrl": "/icons/vehicles/legend/轻型坦克.png",
         "deployPositions": [
           [
@@ -4310,13 +4312,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -119.37170673660941,
@@ -4373,12 +4376,12 @@
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
         "category": "water",
-        "deployCount": 1,
+        "deployCount": 2,
         "deployPositions": [
           [
             -81.23168424682737,
@@ -4430,12 +4433,12 @@
       "vehicle": {
         "name": "GTQ-35轻型坦克",
         "icon": "qxtk",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "轻",
         "category": "tank",
-        "deployCount": 1,
+        "deployCount": 2,
         "iconUrl": "/icons/vehicles/legend/轻型坦克.png",
         "deployPositions": [
           [
@@ -4474,16 +4477,18 @@
       "side": "defense",
       "spawnUid": "spawn_wta_pc_stormeye_s2_defense_es0fzu",
       "legacyVehicle": null,
+      "previousCd": 5,
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/mobile-hud/HUD_Screen_Icon_0116.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -126.57721726155695,
@@ -4540,7 +4545,7 @@
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
@@ -4597,7 +4602,7 @@
       "vehicle": {
         "name": "GTQ-35轻型坦克",
         "icon": "qxtk",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "轻",
@@ -4655,13 +4660,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -73.6833647522233,
@@ -4719,7 +4725,7 @@
         "name": "FSV轮式突击炮",
         "icon": "lstjp",
         "legendKey": "nav_lstjp",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "炮",
@@ -4778,7 +4784,7 @@
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
@@ -4835,13 +4841,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -100.57513341498573,
@@ -4898,7 +4905,7 @@
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
@@ -4955,13 +4962,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -67.62253380519428,
@@ -5018,7 +5026,7 @@
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
@@ -5076,7 +5084,7 @@
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
@@ -5133,13 +5141,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -86.63346732816035,
@@ -5195,13 +5204,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -86.63346732816035,
@@ -5257,7 +5267,7 @@
       "vehicle": {
         "name": "GTQ-35轻型坦克",
         "icon": "qxtk",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "轻",
@@ -5315,13 +5325,14 @@
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/deploy/deploy_mtt.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -114.52222126402891,
@@ -5423,6 +5434,7 @@
       "side": "attack",
       "spawnUid": "spawn_wta_pc_stormeye_s5_attack_52wftq",
       "legacyVehicle": null,
+      "previousCd": 90,
       "vehicle": {
         "name": "两栖装甲运输车",
         "icon": "sxzjc",
@@ -5487,7 +5499,7 @@
         "name": "FSV轮式突击炮",
         "icon": "lstjp",
         "legendKey": "nav_lstjp",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "炮",
@@ -5531,11 +5543,12 @@
       "side": "defense",
       "spawnUid": "spawn_wta_pc_stormeye_s5_defense_1ddro1f",
       "legacyVehicle": null,
+      "previousCd": 90,
       "vehicle": {
         "name": "UCB-95/97攻击艇",
         "icon": "ucb9597",
         "iconUrl": "/icons/vehicles/legend/UCB-95-97攻击艇-透明.png",
-        "cd": 90,
+        "cd": 150,
         "num": 1,
         "allowTeammate": false,
         "badge": "攻",
@@ -5578,16 +5591,18 @@
       "side": "defense",
       "spawnUid": "spawn_wta_pc_stormeye_s5_defense_biyvlh",
       "legacyVehicle": null,
+      "previousCd": 5,
       "vehicle": {
         "name": "摩托艇",
         "icon": "mtt",
-        "cd": 5,
+        "cd": 15,
         "num": 2,
         "allowTeammate": false,
         "badge": "艇",
         "category": "water",
         "deployCount": 1,
         "iconUrl": "/icons/vehicles/mobile-hud/HUD_Screen_Icon_0116.png",
+        "deployCountKnown": false,
         "deployPositions": [
           [
             -103.9770542254131,
@@ -6142,22 +6157,6 @@
         "note": "防守方12号阵地",
         "spawnUid": "spawn_wta_pc_stormeye_s5_defense_1ddro1f"
       }
-    }
-  ],
-  "unresolvedDeployments": [
-    {
-      "stageId": "S1",
-      "side": "attack",
-      "vehicleId": 1201003,
-      "spawnerId": "ship_S1_attack2",
-      "reason": "当前阶段无唯一物理位置或活动Hub引用，保留源记录，不猜测菜单入口。"
-    },
-    {
-      "stageId": "S2",
-      "side": "attack",
-      "vehicleId": 1201003,
-      "spawnerId": "ship_S1_attack2",
-      "reason": "当前阶段无唯一物理位置或活动Hub引用，保留源记录，不猜测菜单入口。"
     }
   ],
   "refreshUpdates": [
@@ -7025,12 +7024,6 @@
           "positionStatus": "pc-level-verified"
         }
       }
-    }
-  ],
-  "unconditionalCamp": [
-    {
-      "spawnerId": "bird_S1_Attack2",
-      "vehicleId": 1301005
     }
   ],
   "props": [

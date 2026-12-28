@@ -38,26 +38,30 @@ import { normalizeZiplineEndpoint } from './mapZiplines'
 import { withAscentPcZiplines } from '../config/ascentPcZiplines'
 import { withAscentPcData, withAscentPcWeaponCorrections } from '../config/ascentPcData'
 import { withAscentPcRefreshCoordinates } from '../config/ascentPcRefresh'
-import { withAscentPcWinnerDeployment } from '../config/ascentPcWinnerDeployment'
+import { updateAscentPcDeploymentNote, withAscentPcWinnerDeployment } from '../config/ascentPcWinnerDeployment'
 import { ascentPcAttackDefenseDefaults, ascentPcAttackDefenseStageVehicles, withAscentPcAttackDefense } from '../config/ascentPcAttackDefense'
-import { repairFlashpointPcWinnerCooldowns, withFlashpointPcWinnerData, withFlashpointPcWinnerDeploymentLimits } from '../config/flashpointPcWinnerData'
-import { withStormeyePcWinnerData } from '../config/stormeyePcWinnerData'
+import { repairFlashpointPcWinnerCooldowns, withFlashpointPcDeploymentReview, withFlashpointPcWinnerData, withFlashpointPcWinnerDeploymentLimits } from '../config/flashpointPcWinnerData'
+import { withStormeyePcDeploymentReview, withStormeyePcWinnerData } from '../config/stormeyePcWinnerData'
 import { PC_ORDINARY_ATTACK_DEFENSE_MAP_IDS, pcOrdinaryAttackDefenseDefaults, pcOrdinaryStageVehicles, restorePcOrdinaryEmberWebAmmo, withPcOrdinaryAttackDefense } from '../config/pcOrdinaryAttackDefense'
 import { emberPcCommanderDefaults, emberPcCommanderStageVehicles, withEmberPcCommanderData, withEmberPcCommanderRetainedProps } from '../config/emberPcCommanderData'
 import { normalizeAirSupplyInfo } from './airSupply'
 import { withPcAirSupplyStations } from '../config/airSupplyStations'
 import skyportPcHotfix from '../config/skyportPcHotfixData.json'
 import { skyportPcAttackDefenseDefaults, withSkyportPcAttackDefense } from '../config/skyportPcAttackDefense'
+import { reviewSkyportPcWinnerEvent, withSkyportPcWinnerVehicles } from '../config/skyportPcWinnerDeployment'
 import { SKYPORT_PC_COMMANDER_NOTE, withSkyportPcHotfix, withSkyportPcCommanderRules, withSkyportPcStageFour, withSkyportPcS2FsvCondition, withoutSkyportPcS2FsvNote, withSkyportPcZiplineMetadata } from '../config/skyportPcHotfix'
 import { brokentrackModeDefaults, mergeBrokentrackGameplay } from '../config/brokentrackGameplay'
+import { migrateMobileClient, mobileClientIds, withMobileClient } from '../config/mobileClient'
+import { phoneMapIds, restoreEmberPhoneAmmo, withPhoneUpdate } from '../config/phoneUpdate'
 import { refreshTriggerLabel } from './vehicleRefreshRules'
 import { isVehicleRefreshRuleInStage } from './vehicleRefreshRuntime'
+import { isUneditedV47Map } from './legacyModeDefaults47'
 
 /** 正式应用模式配置的本地存储键。 */
 export const MODE_CONFIG_STORAGE_KEY = 'deltaforce-mode-configs-v1'
 export const MODE_CONFIG_SYNC_CHANNEL = 'deltaforce-mode-config-sync-v1'
 export const MODE_CONFIG_SYNC_MESSAGE = 'deltaforce-mode-config-sync'
-const MODE_STORAGE_VERSION = 74 as const
+const MODE_STORAGE_VERSION = 83 as const
 
 const SIDES: Side[] = ['attack', 'defense']
 const VERIFICATIONS: ModeConfigVerification[] = ['draft', 'confirmed']
@@ -117,6 +121,7 @@ function skyportCommanderDraft(source?: ModeMapOverride): ModeMapOverride {
 
 /** Factory data only; the editor must not rebuild frozen rules from marker geometry. */
 export function createAttackDefenseModeMap(mapId: string, platform: GameDataPlatform): ModeMapOverride {
+  if (platform === 'mobile') return withPhoneUpdate(mobileFactoryV79(mapId, 'attack-defense'), 'attack-defense')
   if (mapId === 'brokentrack') return brokentrackModeDefaults('attack-defense', platform)
   if (platform === 'pc') {
     if (mapId === 'ascent') return ascentPcAttackDefenseDefaults()
@@ -125,6 +130,17 @@ export function createAttackDefenseModeMap(mapId: string, platform: GameDataPlat
     if (snapshot) return snapshot
   }
   return syncModeMapFromAttackDefense(mapId, stagesForPlatform(platform)[mapId] ?? [], propsForPlatform(platform), deployForPlatform(platform))
+}
+
+function mobileFactoryV79(mapId: string, mode: 'attack-defense' | 'winner-takes-all'): ModeMapOverride {
+  if (mapId === 'brokentrack') return brokentrackModeDefaults(mode, 'mobile')
+  if (mode === 'winner-takes-all') {
+    const official = (mobileWinnerTakesAllOfficial.maps as unknown as Partial<Record<string, OfficialModeMapData>>)[mapId]
+    return official ? withMobileClient(modeMapFromOfficial(mapId, official, true), mode)
+      : winnerDraftFromAttackDefense(mobileFactoryV79(mapId, 'attack-defense'))
+  }
+  const base = syncModeMapFromAttackDefense(mapId, stagesForPlatform('mobile')[mapId] ?? [], propsForPlatform('mobile'), deployForPlatform('mobile'))
+  return withMobileClient(base, mode)
 }
 
 function defaultStore(): ModeConfigStore {
@@ -145,17 +161,13 @@ function defaultStore(): ModeConfigStore {
         official
           ? withAscentPcZiplines(withPcAirSupplyStations(withTrenchPcWinnerData(withEmberPcWinnerS1Region(modeMapFromOfficial(map.id, official, true)))), 'winner-takes-all')
           : map.id === 'skyport'
-            ? withPcAirSupplyStations(skyportCommanderDraft())
+            ? withSkyportPcWinnerVehicles(withPcAirSupplyStations(skyportCommanderDraft()))
             : winnerDraftFromAttackDefense(pcMaps[map.id]),
       ]
     }),
   )
   const winnerMobileMaps = Object.fromEntries(
-    MAPS.map((map) => {
-      if (map.id === 'brokentrack') return [map.id, brokentrackModeDefaults('winner-takes-all', 'mobile')]
-      const official = (mobileWinnerTakesAllOfficial.maps as unknown as Partial<Record<string, OfficialModeMapData>>)[map.id]
-      return [map.id, official ? modeMapFromOfficial(map.id, official, true) : winnerDraftFromAttackDefense(mobileMaps[map.id])]
-    }),
+    MAPS.map(({ id }) => [id, withPhoneUpdate(mobileFactoryV79(id, 'winner-takes-all'), 'winner-takes-all')]),
   )
   winner.maps = winnerPcMaps
   winnerPcMaps.ascent = withAscentPcData(winnerPcMaps.ascent)
@@ -868,6 +880,8 @@ export function normalizeModeConfigStore(value: unknown): ModeConfigStore | null
   if (!value || typeof value !== 'object') return null
   const store = value as Partial<ModeConfigStore>
   const sourceVersion = Number((value as { version?: unknown }).version ?? 1)
+  // An older window must not normalize and echo a newer editor's data.
+  if (!Number.isSafeInteger(sourceVersion) || sourceVersion < 1 || sourceVersion > MODE_STORAGE_VERSION) return null
   const profiles = Array.isArray(store.profiles)
     ? store.profiles.map(normalizeProfile).filter((profile): profile is GameModeProfile => profile != null)
     : []
@@ -1975,6 +1989,111 @@ export function normalizeModeConfigStore(value: unknown): ModeConfigStore | null
       }
     }
   }
+  if (sourceVersion < 75) {
+    for (const [mode, profile] of [['attack-defense', attackDefense], ['winner-takes-all', winner]] as const) {
+      if (!profile?.platformMaps?.mobile) continue
+      const maps = { ...profile.platformMaps.mobile }
+      for (const id of mobileClientIds) {
+        const base = mode === 'attack-defense'
+          ? syncModeMapFromAttackDefense(id, stagesForPlatform('mobile')[id], propsForPlatform('mobile'), deployForPlatform('mobile'))
+          : modeMapFromOfficial(id, mobileWinnerTakesAllOfficial.maps[id] as unknown as OfficialModeMapData, true)
+        const desired = normalizeMapOverride(id, withMobileClient(base, mode))
+        maps[id] = maps[id] ? migrateMobileClient(maps[id], normalizeMapOverride(id, base), desired,
+          normalizeMapOverride(id, withPhoneUpdate(desired, mode))) : desired
+      }
+      profile.platformMaps = { ...profile.platformMaps, mobile: maps }
+    }
+  }
+  // 只校正 PC 胜者的旧内置数据，后续用户修改不再重复同步。
+  if (sourceVersion < 76 && winner?.platformMaps?.pc) {
+    const maps = winner.platformMaps.pc
+    const flashpoint = maps.flashpoint && withFlashpointPcDeploymentReview(maps.flashpoint)
+    const mine = maps.brokentrack?.spawns.find(s => s.uid === 'spawn_wta_pc_brokentrack_s2_attack_1pf9i5y'
+      && s.stageId === 'S2' && s.side === 'attack' && s.name === '进攻方二号二号矿场入口')
+    if (mine) {
+      mine.name = '进攻方二号矿场入口'
+      maps.brokentrack.updatedAt = Date.now()
+    }
+    if (mine || flashpoint !== maps.flashpoint) {
+      if (flashpoint) maps.flashpoint = flashpoint
+      winner.maps = maps
+      winner.updatedAt = Date.now()
+    }
+  }
+  if (sourceVersion < 77 && winner?.platformMaps?.pc?.stormeye) {
+    const maps = winner.platformMaps.pc
+    const stormeye = withStormeyePcDeploymentReview(maps.stormeye)
+    if (stormeye !== maps.stormeye) {
+      maps.stormeye = stormeye
+      winner.maps = maps
+      winner.updatedAt = Date.now()
+    }
+  }
+  if (sourceVersion < 79 && winner?.platformMaps?.pc?.skyport) {
+    const maps = winner.platformMaps.pc
+    // v78 已完成其余载具同步，不再重建用户删除的抢滩艇等刷新点。
+    const skyport = sourceVersion < 78 ? withSkyportPcWinnerVehicles(maps.skyport) : reviewSkyportPcWinnerEvent(maps.skyport)
+    if (skyport !== maps.skyport) {
+      maps.skyport = skyport
+      winner.maps = maps
+      winner.updatedAt = Date.now()
+    }
+  }
+  // v82 adds Flashpoint; v83 only restores the omitted mobile Ember props.
+  if (sourceVersion < 83) {
+    for (const [mode, profile] of [['winner-takes-all', winner], ['attack-defense', attackDefense]] as const) {
+      if (!profile?.platformMaps?.mobile) continue
+      const maps = { ...profile.platformMaps.mobile }
+      for (const id of phoneMapIds) {
+        // Only v80-v82 lost these boxes. Earlier saves already had them:
+        // use the normal three-way merge to respect deliberate deletions.
+        if (id === 'ember' && sourceVersion >= 80 && maps.ember) {
+          maps.ember = restoreEmberPhoneAmmo(maps.ember, mode)
+          continue
+        }
+        if (sourceVersion >= (id === 'flashpoint' ? 82 : 81)) continue
+        const base = mobileFactoryV79(id, mode)
+        const previous = normalizeMapOverride(id, sourceVersion === 80 ? withPhoneUpdate(base, mode, 80) : base)
+        const desired = normalizeMapOverride(id, withPhoneUpdate(base, mode))
+        maps[id] = maps[id] ? migrateMobileClient(maps[id], previous, desired) : desired
+      }
+      profile.platformMaps = { ...profile.platformMaps, mobile: maps }
+    }
+  }
+  // 仅替换攀升 PC 胜者的旧版部署说明，不重新挂载或重置已编辑的载具。
+  for (const map of [winner?.platformMaps?.pc?.ascent, winner?.maps.ascent]) {
+    if (map) map.notes = updateAscentPcDeploymentNote(map.notes)
+  }
+  // PC 胜者烬区：旧快照给 Hub1 和没有游戏显示名的 Hub3 都填了「公路」。
+  // 只消除这对内置点的重名，不按载具或坐标猜测，也不覆盖已改名的点。
+  for (const map of [winner?.platformMaps?.pc?.ember, winner?.maps.ember]) {
+    if (!map) continue
+    const hubs = map.spawns.filter(s => s.stageId === 'S1' && s.side === 'attack' && s.name === '公路')
+    const hub3 = hubs.find(s => s.uid === 'spawn_wta_pc_ember_s1_attack_eydzbu')
+    if (hub3 && hubs.some(s => s.uid === 'spawn_wta_pc_ember_s1_attack_1vfk3ss')) hub3.name = '南侧小路'
+  }
+  // The old 3D v47 defaults diverged from the release branch before its
+  // incremental migrations (notably mobile props). Check the *input*, not
+  // the migrated map; leave custom profiles and edited maps on the normal path.
+  if (sourceVersion === 47 && store.profiles) {
+    const factory = defaultStore()
+    for (const defaults of factory.profiles) {
+      const original = store.profiles.find(item => item?.id === defaults.id)
+      const target = profiles.find(item => item.id === defaults.id)
+      if (!original || !target) continue
+      for (const platform of ['pc', 'mobile'] as const) {
+        const maps = target.platformMaps?.[platform]
+        if (!maps) continue
+        for (const [id, current] of Object.entries(defaults.platformMaps?.[platform] ?? {})) {
+          const saved = original.platformMaps?.[platform]?.[id]
+          if (saved?.mapId === id && isUneditedV47Map(defaults.id, platform, saved)) {
+            maps[id] = normalizeMapOverride(id, current)
+          }
+        }
+      }
+      target.maps = target.platformMaps?.pc ?? target.maps
+    }
+  }
   return { version: MODE_STORAGE_VERSION, activeModeId, profiles }
 }
 
@@ -2140,11 +2259,15 @@ export function loadModeConfigStore(): ModeConfigStore {
     const raw = localStorage.getItem(MODE_CONFIG_STORAGE_KEY)
     if (!raw) return defaultStore()
     const parsed = JSON.parse(raw) as { version?: unknown }
-    const normalized = normalizeModeConfigStore(parsed) ?? defaultStore()
+    const normalized = normalizeModeConfigStore(parsed)
+    if (!normalized) {
+      console.warn('[mode-config] 存档来自更新版本或无法识别，保留原始内容。')
+      return defaultStore()
+    }
     // 迁移不能只停留在当前窗口内存中，否则其他正式版/编辑器窗口仍可能
     // 用旧存储内容覆盖新数据。版本发生变化时立即写回规范化结果。
-    if (Number(parsed.version ?? 1) !== normalized.version) {
-      localStorage.setItem(MODE_CONFIG_STORAGE_KEY, JSON.stringify(normalized))
+    if (Number(parsed.version ?? 1) < normalized.version && localStorage.getItem(MODE_CONFIG_STORAGE_KEY) === raw) {
+      saveModeConfigStore(normalized)
     }
     return normalized
   } catch (error) {
@@ -2153,17 +2276,29 @@ export function loadModeConfigStore(): ModeConfigStore {
   }
 }
 
-export function saveModeConfigStore(store: ModeConfigStore): void {
+export function saveModeConfigStore(store: ModeConfigStore): boolean {
   try {
+    if (store.version !== MODE_STORAGE_VERSION) return false
+    // App and the standalone editor both autosave after mount. Recheck here
+    // as well: another tab may have upgraded storage since the last read.
+    const raw = localStorage.getItem(MODE_CONFIG_STORAGE_KEY)
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<ModeConfigStore>
+      const version = Number(saved.version ?? 1)
+      if (!Number.isSafeInteger(version) || version < 1 || version > MODE_STORAGE_VERSION ||
+        !Array.isArray(saved.profiles) || !saved.profiles.some(item => item?.id && typeof item.name === 'string')) return false
+    }
     localStorage.setItem(MODE_CONFIG_STORAGE_KEY, JSON.stringify(store))
+    return true
   } catch (error) {
     console.warn('[mode-config] 保存失败', error)
+    return false
   }
 }
 
 /** 保存并主动通知已打开的正式版窗口立即应用模式配置。 */
-export function publishModeConfigStore(store: ModeConfigStore): void {
-  saveModeConfigStore(store)
+export function publishModeConfigStore(store: ModeConfigStore): boolean {
+  if (!saveModeConfigStore(store)) return false
   if (typeof BroadcastChannel !== 'undefined') {
     const channel = new BroadcastChannel(MODE_CONFIG_SYNC_CHANNEL)
     channel.postMessage(store)
@@ -2172,6 +2307,7 @@ export function publishModeConfigStore(store: ModeConfigStore): void {
   if (window.opener && !window.opener.closed) {
     window.opener.postMessage({ type: MODE_CONFIG_SYNC_MESSAGE, store }, '*')
   }
+  return true
 }
 
 /**
@@ -2274,7 +2410,9 @@ function buildRuntimeModeMap(
       vehicle: { ...rule.vehicle },
     }))
 
-  if (mapId === 'brokentrack' && (modeId === 'attack-defense' || modeId === 'winner-takes-all')) {
+  const mobileRules = gameDataPlatform === 'mobile' && (mobileClientIds.some(id => id === mapId) || phoneMapIds.some(id => id === mapId))
+  const skyportCommander = mapId === 'skyport' && gameDataPlatform === 'pc' && modeId === 'winner-takes-all'
+  if ((mapId === 'brokentrack' || mobileRules || skyportCommander) && (modeId === 'attack-defense' || modeId === 'winner-takes-all')) {
     const pointsByUid = new Map(config.vehicleRefreshPoints.map((point) => [point.uid, point]))
     for (const [currentStageIndex, stage] of stages.entries()) {
       stage.attackVehicles = []

@@ -68,9 +68,8 @@ test('snapshot matches current PC source with 14 physical regions, 13 bound depl
   assert.equal(source.stages.flatMap((s) => s.spawns).length, 11)
   assert.equal(source.deployments.length, 13)
   assert.equal(source.deployments.flatMap((d) => d.vehicle.deployPositions).length, 18)
-  assert.equal(source.unresolved.length, 2)
-  assert.deepEqual(source.unresolved.map((d) => d.spawnerId), ['ORV_S2_Attack', 'ORV_S3_Attack'])
-  assert.equal(source.campRules.length, 4)
+  assert.equal(source.unresolved, undefined)
+  assert.deepEqual(source.campRules.map(r => r.spawnerId), ['Xiaoniao_S1_Attack', 'ORV_S1_Attack'])
   assert.ok(source.campRules.every((r) => r.triggerMap.length === 0))
   if (fs.existsSync(path.resolve(__dirname, '..', source.source.files[0].path))) {
     assert.deepEqual(require('./sync-flashpoint-pc-winner.cjs').buildSnapshot(), source)
@@ -78,7 +77,7 @@ test('snapshot matches current PC source with 14 physical regions, 13 bound depl
 })
 test('fresh runtime uses PC activity/capture geometry, source spawn IDs, precise vehicle positions and native weapon types', () => {
   const store = fresh(), target = map(store)
-  assert.equal(store.version, 74)
+  assert.equal(store.version, 83)
   assertSource(store)
   for (const stage of source.stages) for (const spawn of stage.spawns) {
     const actual = target.spawns.find((p) => p.uid === spawn.uid)
@@ -88,11 +87,11 @@ test('fresh runtime uses PC activity/capture geometry, source spawn IDs, precise
   for (const d of source.deployments) {
     const entry = target.spawns.find((p) => p.uid === d.spawnUid).deployVehicles.find((v) => v.icon === d.vehicle.icon)
     assert.deepEqual(entry.deployPositions, d.vehicle.deployPositions)
-    assert.equal(entry.cd, d.legacyVehicle.cd)
+    assert.equal(entry.cd, d.vehicle.clientSpawner.templateVehicleCd)
     assert.equal(entry.num, d.legacyVehicle.num)
     assert.notEqual(entry.cooldownKnown, false)
     assert.equal(entry.clientSpawner.cooldownStatus, 'pc-template-verified')
-    // Only bound vehicles with an enabled Standard quota get updated; disabled defaults are unchanged.
+    assert.equal(entry.deployCountKnown, d.vehicle.deployCountKnown)
     assert.equal(entry.deployCount ?? 1, d.vehicle.deployCount)
     assert.deepEqual(normalizeVehicleSpawnerInfo(entry.clientSpawner), entry.clientSpawner)
   }
@@ -170,7 +169,7 @@ test('v62 migration touches only PC winner Flashpoint; keeps custom entities, po
   }
 })
 
-test('v63 repair restores legacy CD numbers only for automatically marked entries, preserving custom CD, refresh data and later edits', () => {
+test('v63 repair and v76 review use confirmed CDs, preserving custom CD, refresh data and later edits', () => {
   const old = fresh(), target = map(old)
   old.version = 63
   for (const d of source.deployments) {
@@ -191,7 +190,7 @@ test('v63 repair restores legacy CD numbers only for automatically marked entrie
   for (const d of source.deployments) {
     const entry = result.spawns.find((s) => s.uid === d.spawnUid).deployVehicles.find((v) => v.icon === d.vehicle.icon)
     assert.equal(entry.cd, entry.icon === edited.icon && d.spawnUid === target.spawns[0].uid ? 37
-      : entry.icon === explicit.icon && d.spawnUid === target.spawns[0].uid ? 42 : d.legacyVehicle.cd)
+      : entry.icon === explicit.icon && d.spawnUid === target.spawns[0].uid ? 42 : d.vehicle.cd)
     assert.notEqual(entry.cooldownKnown, false)
   }
   assert.deepEqual(result.zones, target.zones)
@@ -243,6 +242,10 @@ test('Standard quotas include empty-point scout rows, but never create unbound d
   const store = fresh(), runtime = api.buildRuntimeModeData(profile(store), 'pc', 'flashpoint')
   const vehicles = Object.values(runtime.map.deploy).flatMap((phase) => [...phase.attack, ...phase.defense])
   assert.equal(vehicles.length, 13)
+  const absent = [['S1', 'defense', 'orvtjc'], ['S2', 'attack', 'orvtjc'], ['S2', 'defense', 'lstjp'],
+    ['S3', 'attack', 'orvtjc'], ['S3', 'defense', 'orvtjc']]
+  for (const [stage, side, icon] of absent) assert.ok(!runtime.map.deploy[stage][side].some(v => v.icon === icon))
+  assert.doesNotMatch(map(store).notes, /未唯一对应|无部署入口|待核实|未关联部署点/)
   for (const d of limited) {
     const v = runtime.map.deploy[d.stageId][d.side].find((v) => v.spawnUid === d.spawnUid && v.icon === d.vehicle.icon)
     assert.equal(v.deployCount, d.deploymentLimit.value)
@@ -268,7 +271,7 @@ test('v69 quota migration only updates bound legacy counts; preserves edits/dele
   const baseline = api.normalizeModeConfigStore({ ...structuredClone(old), version: 70 })
   const next = api.normalizeModeConfigStore(old), result = map(next)
   assert.deepEqual(old, before)
-  assert.equal(next.version, 74)
+  assert.equal(next.version, 83)
   assert.deepEqual(find(result, edited), find(target, edited))
   assert.equal(find(result, removed), undefined)
   for (const d of limited.filter((d) => d !== edited && d !== removed)) {
@@ -289,4 +292,58 @@ test('v69 quota migration only updates bound legacy counts; preserves edits/dele
   const changed = limited.find((d) => d.vehicle.clientSpawner.vehicleId === 1301005)
   find(result, changed).deployCount = 1
   assert.equal(find(map(api.normalizeModeConfigStore(next)), changed).deployCount, 1)
+})
+
+test('v75 saves receive the reviewed PC winner menu once without resetting edits or other profiles', () => {
+  const old = fresh()
+  old.version = 75
+  const mine = store => profile(store).platformMaps.pc.brokentrack.spawns.find(s =>
+    s.uid === 'spawn_wta_pc_brokentrack_s2_attack_1pf9i5y')
+  const find = (store, d) => map(store).spawns.find(s => s.uid === d.spawnUid).deployVehicles.find(v => v.icon === d.vehicle.icon)
+  mine(old).name = '进攻方二号二号矿场入口'
+  for (const d of source.deployments) {
+    const v = find(old, d)
+    v.cd = d.legacyVehicle.cd
+    delete v.deployCountKnown
+  }
+  const note = '2026-11-13 临界点PC胜者同步MapID603：3阶段、5据点及活动判定轮廓，11个复活Hub、13项部署与18个生成位；静态模板CD仅保留为来源信息，界面CD、可部署数量与累计部署次数保留原配置，不由生成器个数推定。Camp原表无显式触发条件，不等同于地图自然刷新；S2/S3 ORV生成器ID未唯一对应，保留待核实，不补造坐标/阈值。'
+  map(old).notes = ['我的备注', note].join('\n')
+  const before = structuredClone(old)
+  const next = api.normalizeModeConfigStore(old)
+  assert.deepEqual(old, before)
+  assert.equal(next.version, 83)
+  assert.equal(mine(next).name, '进攻方二号矿场入口')
+  assert.match(map(next).notes, /^我的备注\n临界点 PC/)
+  assert.doesNotMatch(map(next).notes, /待核实|未唯一对应/)
+  for (const d of source.deployments) {
+    assert.equal(find(next, d).cd, d.vehicle.cd)
+    assert.equal(find(next, d).deployCountKnown, d.vehicle.deployCountKnown)
+  }
+  const control = api.normalizeModeConfigStore({ ...old, version: 76 })
+  for (const p of next.profiles) {
+    const prior = control.profiles.find(q => q.id === p.id)
+    if (p !== profile(next)) assert.deepEqual(stable(p), stable(prior))
+    else {
+      assert.deepEqual(stable(p.platformMaps.mobile), stable(prior.platformMaps.mobile))
+      for (const [id, value] of Object.entries(p.platformMaps.pc)) {
+        if (id !== 'flashpoint' && id !== 'brokentrack') assert.deepEqual(stable(value), stable(prior.platformMaps.pc[id]))
+      }
+    }
+  }
+  const fsv = source.deployments.find(d => d.vehicle.icon === 'lstjp')
+  const atv = source.deployments.find(d => d.vehicle.icon === 'atvqdxc')
+  mine(old).name = '自定义入口'
+  find(old, fsv).cd = 37
+  find(old, atv).deployCount = 4
+  const spawn = map(old).spawns.find(s => s.uid === fsv.spawnUid)
+  spawn.deployVehicles = spawn.deployVehicles.filter(v => v.icon !== 'orvtjc')
+  const edited = api.normalizeModeConfigStore(old)
+  assert.equal(mine(edited).name, '自定义入口')
+  assert.equal(find(edited, fsv).cd, 37)
+  assert.equal(find(edited, atv).deployCount, 4)
+  assert.notEqual(find(edited, atv).deployCountKnown, false)
+  assert.equal(find(edited, source.deployments.find(d => d.vehicle.icon === 'orvtjc')), undefined)
+  find(next, fsv).cd = 90
+  delete find(next, atv).deployCountKnown
+  assert.deepEqual(stable(map(api.normalizeModeConfigStore(next))), stable(map(next)))
 })

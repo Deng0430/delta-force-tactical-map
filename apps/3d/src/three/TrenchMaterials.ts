@@ -2,6 +2,56 @@ import * as THREE from 'three'
 
 export interface SourceAtlas { grid: number; inner: number; gutter: number; cell: number; size: number; colorUrl: string; normalUrl: string; averageColors: number[] }
 
+export type CatalogAtlas = Pick<SourceAtlas,'grid'|'cell'|'gutter'|'size'|'colorUrl'>
+
+/** GLB material IDs address an atlas, including UV repetition and mask alpha.
+ * Explicit gradients prevent adjacent materials bleeding into distant surfaces. */
+export function applyCatalogAtlas(material: THREE.MeshStandardMaterial, atlas: CatalogAtlas, color: THREE.Texture, halfWidth: number): void {
+  material.side = THREE.DoubleSide
+  const inner = atlas.cell - 2*atlas.gutter
+  material.onBeforeCompile = shader => {
+    shader.uniforms.catalogColor = { value: color }
+    shader.uniforms.catalogEdge = { value: halfWidth }
+    shader.vertexShader = `attribute vec2 sourceUv;
+attribute float sourceTile;
+varying vec3 vCatalog;
+varying vec2 vMapXZ;
+` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vCatalog = vec3(sourceUv, sourceTile);
+vec4 mapVertex = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  mapVertex = instanceMatrix * mapVertex;
+#endif
+vMapXZ = (modelMatrix * mapVertex).xz;`)
+    shader.fragmentShader = `uniform sampler2D catalogColor;
+uniform float catalogEdge;
+varying vec2 vMapXZ;
+varying vec3 vCatalog;
+// Thresholds at the centres of the 16 equal-coverage intervals. Opaque
+// materials take the fast path. A fixed cutoff erases minified wire mesh.
+float coverageThreshold() {
+  const float bayer[16] = float[16](
+     0., 8., 2.,10., 12., 4.,14., 6.,
+     3.,11., 1., 9., 15., 7.,13., 5.);
+  ivec2 p = ivec2(gl_FragCoord.xy) & ivec2(3);
+  return (bayer[p.x + 4*p.y] + 0.5) / 16.0;
+}
+` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+float tile = floor(vCatalog.z + 0.5);
+vec2 cell = vec2(mod(tile, ${atlas.grid}.0), floor(tile / ${atlas.grid}.0));
+vec2 coord = (cell * ${atlas.cell}.0 + ${atlas.gutter}.0 + fract(vCatalog.xy) * ${inner}.0) / ${atlas.size}.0;
+vec2 du = dFdx(vCatalog.xy) * ${inner}.0, dv = dFdy(vCatalog.xy) * ${inner}.0;
+float footprint = max(length(du), length(dv));
+float scaleUv = min(1.0, ${atlas.gutter}.0 / max(0.0001, footprint)) / ${atlas.size}.0;
+vec4 base = textureGrad(catalogColor, coord, du*scaleUv, dv*scaleUv);
+if (max(abs(vMapXZ.x), abs(vMapXZ.y)) > catalogEdge) discard;
+if (base.a < 1.0 && base.a < mix(0.333333, coverageThreshold(), smoothstep(0.6, 2.0, footprint))) discard;
+diffuseColor.rgb *= base.rgb;`)
+  }
+  material.customProgramCacheKey = () => `catalog-coverage:${atlas.grid}:${atlas.cell}:${atlas.gutter}`
+  material.needsUpdate = true
+}
+
 /** One shared pair of source atlases works across merged and instanced meshes. */
 export function applySourceAtlas(material: THREE.MeshStandardMaterial, atlas: SourceAtlas, color: THREE.Texture, normals: THREE.Texture, average: THREE.Texture): void {
   material.color.set('#ffffff')

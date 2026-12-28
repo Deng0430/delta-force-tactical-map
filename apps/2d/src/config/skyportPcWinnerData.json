@@ -1,0 +1,529 @@
+{
+  "hubChanges": [
+    {
+      "spawnUid": "spawn_ad_pc_skyport_s1_attack_ytnfab",
+      "actor": "S1_Attack_Hub_Land",
+      "lat": -126.50834,
+      "lng": 172.38576
+    },
+    {
+      "spawnUid": "spawn_ad_pc_skyport_s1_attack_6jug1a",
+      "actor": "S1_Attack_Hub_Mid",
+      "lat": -167.306875,
+      "lng": 194.66318
+    }
+  ],
+  "deployments": [
+    {
+      "stageId": "S1",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s1_attack_ytnfab",
+      "icon": "sxzjc",
+      "deployPositions": [
+        [
+          -134.21701,
+          176.53602
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1101006,
+        "sourceVehicleName": "两栖装甲运输车",
+        "spawnerIds": [
+          "S1_GTI_AAV"
+        ],
+        "sectorIndices": [
+          0
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 90,
+        "templateSelfVehicleCd": 90
+      }
+    },
+    {
+      "stageId": "S1",
+      "side": "defense",
+      "spawnUid": "spawn_ad_pc_skyport_s1_defense_13rneug",
+      "previousSpawnUid": "spawn_ad_pc_skyport_s1_defense_ssgumn",
+      "icon": "qxtk",
+      "deployPositions": [
+        [
+          -97.75912,
+          130.54365
+        ]
+      ],
+      "levelSpawner": "S1_Havvk_GTQ35_wip"
+    },
+    {
+      "stageId": "S2",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s2_attack_104zqqq",
+      "icon": "ucb9597",
+      "previousIcon": "cfz",
+      "deployPositions": [
+        [
+          -143.57797,
+          169.32837
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1201003,
+        "sourceVehicleName": "",
+        "spawnerIds": [
+          "S2_GTI_ship1_attack"
+        ],
+        "sectorIndices": [
+          1
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 150,
+        "templateSelfVehicleCd": 150
+      }
+    },
+    {
+      "stageId": "S2",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s2_attack_104zqqq",
+      "icon": "mtt",
+      "deployPositions": [
+        [
+          -143.21717,
+          171.37462
+        ],
+        [
+          -142.904515,
+          173.14792
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1201002,
+        "sourceVehicleName": "摩托艇",
+        "spawnerIds": [
+          "S2_GTI_ship2_moto",
+          "S2_GTI_ship3_moto"
+        ],
+        "sectorIndices": [
+          1
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 15,
+        "templateSelfVehicleCd": 15
+      }
+    },
+    {
+      "stageId": "S2",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s2_attack_i8ti2y",
+      "icon": "sxzjc",
+      "deployPositions": [
+        [
+          -112.71286,
+          166.60486
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1101006,
+        "sourceVehicleName": "两栖装甲运输车",
+        "spawnerIds": [
+          "S2_GTI_AAV"
+        ],
+        "sectorIndices": [
+          1
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 90,
+        "templateSelfVehicleCd": 90
+      }
+    },
+    {
+      "stageId": "S2",
+      "side": "defense",
+      "spawnUid": "spawn_ad_pc_skyport_s2_defense_179bujk",
+      "icon": "mtt",
+      "deployPositions": [
+        [
+          -91.83972,
+          87.3456
+        ],
+        [
+          -92.82159,
+          88.51572
+        ],
+        [
+          -93.74946,
+          89.62151
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1201002,
+        "sourceVehicleName": "摩托艇",
+        "spawnerIds": [
+          "S2_Havvk_ship1_moto",
+          "S2_Havvk_ship1_moto2",
+          "S2_Havvk_ship1_moto3"
+        ],
+        "sectorIndices": [
+          1
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 15,
+        "templateSelfVehicleCd": 15
+      }
+    },
+    {
+      "stageId": "S2",
+      "side": "defense",
+      "spawnUid": "spawn_ad_pc_skyport_s2_defense_179bujk",
+      "icon": "qxtk",
+      "deployPositions": [
+        [
+          -101.14026,
+          87.67075
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1101005,
+        "sourceVehicleName": "GTQ-35轻型坦克",
+        "spawnerIds": [
+          "S2_Havvk_GTO35"
+        ],
+        "sectorIndices": [
+          1
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 150,
+        "templateSelfVehicleCd": 150
+      }
+    },
+    {
+      "stageId": "S3",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s3_attack_97pmt3",
+      "icon": "ucb9597",
+      "previousIcon": "cfz",
+      "deployPositions": [
+        [
+          -141.28205,
+          122.25414
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1201003,
+        "sourceVehicleName": "",
+        "spawnerIds": [
+          "S3_GTI_ship4_attack"
+        ],
+        "sectorIndices": [
+          2
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 150,
+        "templateSelfVehicleCd": 150
+      }
+    },
+    {
+      "stageId": "S3",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s3_attack_97pmt3",
+      "icon": "mtt",
+      "deployPositions": [
+        [
+          -141.29893,
+          119.78672
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1201002,
+        "sourceVehicleName": "摩托艇",
+        "spawnerIds": [
+          "S3_GTI_ship3_moto"
+        ],
+        "sectorIndices": [
+          2
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 15,
+        "templateSelfVehicleCd": 15
+      }
+    },
+    {
+      "stageId": "S3",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s3_attack_ty75ls",
+      "icon": "mtt",
+      "deployPositions": [
+        [
+          -107.53766,
+          155.60303
+        ],
+        [
+          -107.69673,
+          157.14794
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1201002,
+        "sourceVehicleName": "摩托艇",
+        "spawnerIds": [
+          "S3_GTI_ship1_moto",
+          "S3_GTI_ship2_moto"
+        ],
+        "sectorIndices": [
+          2
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 15,
+        "templateSelfVehicleCd": 15
+      }
+    },
+    {
+      "stageId": "S3",
+      "side": "attack",
+      "spawnUid": "spawn_ad_pc_skyport_s3_attack_ty75ls",
+      "icon": "sxzjc",
+      "deployPositions": [
+        [
+          -112.91765,
+          144.92889
+        ]
+      ],
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "standard",
+        "template": "ESpawnerCommonInfoTemplate::Template5",
+        "vehicleId": 1101006,
+        "sourceVehicleName": "两栖装甲运输车",
+        "spawnerIds": [
+          "S3_GTI_AAV"
+        ],
+        "sectorIndices": [
+          2
+        ],
+        "conditionKeys": [],
+        "singleUse": false,
+        "dynamicallyBalanced": false,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 90,
+        "templateSelfVehicleCd": 90
+      }
+    },
+    {
+      "stageId": "S3",
+      "side": "defense",
+      "spawnUid": "spawn_ad_pc_skyport_s3_defense_198tcf4",
+      "icon": "g1bzc",
+      "deployPositions": [
+        [
+          -53.56706,
+          121.69128
+        ]
+      ],
+      "levelSpawner": "S3_Havvk_G1"
+    }
+  ],
+  "refresh": [
+    {
+      "uid": "skyport_pc_commander_refresh_s1_gti_fsv_rule",
+      "stageId": "S1",
+      "icon": "lstjp",
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "camp",
+        "template": "ESpawnerCommonInfoTemplate::Template3",
+        "vehicleId": 1101004,
+        "sourceVehicleName": "FSV轮式突击炮",
+        "spawnerIds": [
+          "S1_GTI_FSV"
+        ],
+        "sectorIndices": [
+          0
+        ],
+        "conditionKeys": [
+          0
+        ],
+        "singleUse": false,
+        "dynamicallyBalanced": true,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 40,
+        "templateSelfVehicleCd": 40
+      }
+    },
+    {
+      "uid": "skyport_pc_commander_refresh_s3_gti_orv_rule",
+      "stageId": "S3",
+      "icon": "orvtjc",
+      "clientSpawner": {
+        "platform": "pc",
+        "mapId": 616,
+        "tablePath": "../../../DeltaForce/Content/R13N/Common/PC/DataTables/BattleField/BreakthroughVehicleSpawnerTable.uasset",
+        "rowName": "指挥官天际港",
+        "section": "camp",
+        "template": "ESpawnerCommonInfoTemplate::Template3",
+        "vehicleId": 1102001,
+        "sourceVehicleName": "ORV突击车",
+        "spawnerIds": [
+          "S3_GTI_ORV"
+        ],
+        "sectorIndices": [
+          2
+        ],
+        "conditionKeys": [
+          2
+        ],
+        "singleUse": false,
+        "dynamicallyBalanced": true,
+        "cooldownStatus": "pc-template-verified",
+        "positionStatus": "pc-level-verified",
+        "templateVehicleCd": 40,
+        "templateSelfVehicleCd": 40
+      }
+    }
+  ],
+  "guideBoats": [
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline_8",
+      "lat": -173.14353,
+      "lng": 166.3701,
+      "cd": 15
+    },
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline2",
+      "lat": -171.799788,
+      "lng": 173.52202,
+      "cd": 15
+    },
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline3",
+      "lat": -180.998198,
+      "lng": 192.44608,
+      "cd": 15
+    },
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline4",
+      "lat": -179.50962,
+      "lng": 196.16112,
+      "cd": 15
+    },
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline5",
+      "lat": -173.235885,
+      "lng": 194.09832,
+      "cd": 15
+    },
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline6",
+      "lat": -174.680782,
+      "lng": 201.28926,
+      "cd": 15
+    },
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline7",
+      "lat": -173.95378,
+      "lng": 210.34444,
+      "cd": 15
+    },
+    {
+      "actor": "BP_AutoVehicleSpawnerWithSpline8",
+      "lat": -171.727295,
+      "lng": 216.99902,
+      "cd": 15
+    }
+  ]
+}

@@ -12,8 +12,18 @@ const SHORTCUTS = [
   ['Ctrl + 单击', '增选或取消单个对象'],
   ['Shift + 单击', '在对象列表中连续多选'],
 ] as const
+const THREE_SHORTCUTS = [
+  ['Shift + 左键拖动', '绕按下时的鼠标落点旋转 3D 地图（战术视角）'],
+  ['Ctrl + 左键拖动', '同样绕鼠标落点旋转（战术视角）'],
+  ['按住 Ctrl', '降低 3D 摄像头（战术视角）'],
+  ['空格', '升高 3D 摄像头（战术视角）'],
+  ['右键 / Esc', '释放鼠标，保留步行或飞行视角'],
+  ['单按空格', '跳跃（步行）'],
+  ['双击空格', '切换步行 / 飞行'],
+  ['空格 / E、Ctrl / Q', '上升、下降（飞行）'],
+] as const
 
-export default function ShortcutHelp({ compact = false }: { compact?: boolean }) {
+export default function ShortcutHelp({ compact = false, showThreeShortcuts = false }: { compact?: boolean; showThreeShortcuts?: boolean }) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -31,10 +41,11 @@ export default function ShortcutHelp({ compact = false }: { compact?: boolean })
         <i className="fa-regular fa-keyboard" aria-hidden="true" /><span>快捷键</span>
       </button>
       {open ? (
-        <div className="shortcut-help-popover" role="dialog" aria-label="快捷键列表">
+        <div className={`shortcut-help-popover${showThreeShortcuts ? ' with-three-shortcuts' : ''}`} role="dialog" aria-label="快捷键列表">
           <header><strong>快捷键</strong><button type="button" onClick={() => setOpen(false)} aria-label="关闭快捷键列表">×</button></header>
           <dl>
             {SHORTCUTS.map(([keys, label]) => <div key={keys}><dt>{keys}</dt><dd>{label}</dd></div>)}
+            {showThreeShortcuts ? THREE_SHORTCUTS.map(([keys, label]) => <div key={keys}><dt>{keys}</dt><dd>{label}</dd></div>) : null}
           </dl>
           <small>输入框聚焦时保留系统文字编辑行为。</small>
         </div>

@@ -19,7 +19,7 @@ async function main() {
       }
       if (!ready) throw Error(`Dev ${app} timed out: ${output}`)
       const base = `http://127.0.0.1:${app === '2d' ? '5173' : '5174'}`
-      for (const url of ['/', '/mode-config.html', '/src/main.tsx', '/maps/trench-surfaces-v4/manifest.json', ...(app === '3d' ? ['/scene/trench/manifest.json'] : [])]) {
+      for (const url of ['/', '/mode-config.html', '/src/main.tsx', '/maps/trench-surfaces-v4/manifest.json', ...(app === '3d' ? ['/scene/trench/compact/manifest.json'] : [])]) {
         const response = await fetch(base + url, { signal: AbortSignal.timeout(30000) })
         assert.equal(response.status, 200, `${app} ${url}`)
         assert.ok((await response.text()).length > 20)

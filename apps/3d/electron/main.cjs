@@ -7,6 +7,7 @@ const { app, BrowserWindow } = require('electron')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
+const { serveTrenchAsset } = require('./trench-static.cjs')
 
 const PORT = 37421
 let server = null
@@ -33,7 +34,13 @@ function startServer(distDir) {
     }
     server = http.createServer((req, res) => {
       try {
-        let urlPath = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname)
+        const encodedPath = new URL(req.url, 'http://127.0.0.1').pathname
+        const scenePrefix = '/scene/'
+        if (encodedPath.startsWith(scenePrefix)) {
+          serveTrenchAsset(req, res, path.join(distDir, 'scene'), encodedPath.slice(scenePrefix.length))
+          return
+        }
+        let urlPath = decodeURIComponent(encodedPath)
         if (urlPath === '/') urlPath = '/index.html'
         // 防目录穿越
         const filePath = path.normalize(path.join(distDir, urlPath))

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { applySourceAtlas } from './TrenchMaterials'
 import type { SourceAtlas } from './TrenchMaterials'
 import { applySurfaceDetail, SurfaceDetail } from './SurfaceDetail'
+import { TRENCH_SCENE_URL as ROOT, readSceneJson } from './TrenchSceneAssets'
 
 interface Range { byteOffset: number; count: number; componentType?: string; min?: number[]; scale?: number[] }
 interface CloseMesh { id: string | number; name: string; material: string | number; positions: Range; normals: Range; indices: Range; uvs: Range; tiles: Range }
@@ -13,7 +14,6 @@ interface Entry {
 }
 export interface CloseupBudget { instances: number; triangles: number; distance: number }
 const CATEGORY=['stone','concrete','sandbag','wood','metal','soil','fabric','roof']
-const ROOT='/scene/trench/'
 
 /** A small moving selection replaces base instances; never draws both LODs.
  * Shared original matrices are restored on leaving the area or disabling detail. */
@@ -37,7 +37,8 @@ export class TrenchCloseups {
   constructor(private root: THREE.Group,private bases: Map<string | number,THREE.InstancedMesh>,
     private materialSpecs: {id: string | number; color: string | number | number[]; roughness: number; metalness: number}[],
     private signal: AbortSignal,private read: (url: string,signal?: AbortSignal)=>Promise<ArrayBuffer>,
-    private invalidate: ()=>void,private readyTexture: (texture: THREE.DataTexture)=>void) {
+    private invalidate: ()=>void,private readyTexture: (texture: THREE.DataTexture)=>void,
+    private readyGeometry?: (id: string | number, geometry: THREE.BufferGeometry) => void) {
     this.group.name='nearby-source-detail';root.add(this.group)
   }
 
@@ -51,9 +52,7 @@ export class TrenchCloseups {
   }
 
   private async prepare(url: string,smallTextures: boolean): Promise<void> {
-    const response=await fetch(ROOT+url,{signal:this.signal})
-    if (!response.ok) throw new Error(`近景清单读取失败 (${response.status})`)
-    const manifest=await response.json() as CloseManifest
+    const manifest=await readSceneJson<CloseManifest>(url,this.signal)
     const buffer=await this.read(manifest.url,this.signal)
     if (this.disposed || this.signal.aborted) return
     // Load/decode one texture at a time, keeping the initial upload burst bounded.
@@ -83,7 +82,8 @@ export class TrenchCloseups {
     const map=new Map<string | number,THREE.MeshStandardMaterial>()
     for (const spec of this.materialSpecs) {
       const color=Array.isArray(spec.color)?new THREE.Color().fromArray(spec.color):new THREE.Color(spec.color)
-      const material=new THREE.MeshStandardMaterial({color,roughness:spec.roughness,metalness:spec.metalness})
+      const material=new THREE.MeshStandardMaterial({color,roughness:spec.roughness,metalness:spec.metalness,
+        side:['concrete','wood','metal','roof','fabric','sandbag'].includes(String(spec.id))?THREE.DoubleSide:THREE.FrontSide})
       applySourceAtlas(material,atlas,this.textures[0],this.textures[1],average)
       this.materials.push(material);map.set(spec.id,material)
     }
@@ -100,6 +100,7 @@ export class TrenchCloseups {
       geometry.setAttribute('sourceTile',new THREE.BufferAttribute(new Uint8Array(buffer,mesh.tiles.byteOffset,mesh.tiles.count),1))
       geometry.setIndex(new THREE.BufferAttribute(mesh.indices.componentType==='uint32'?new Uint32Array(buffer,mesh.indices.byteOffset,mesh.indices.count):new Uint16Array(buffer,mesh.indices.byteOffset,mesh.indices.count),1))
       geometry.computeBoundingSphere()
+      this.readyGeometry?.(mesh.id,geometry)
       const capacity=Math.min(64,base.count),fine=new THREE.InstancedMesh(geometry,material,capacity)
       fine.instanceMatrix.setUsage(THREE.DynamicDrawUsage);fine.count=0;fine.name='closeup:'+mesh.name;fine.frustumCulled=false;fine.visible=false
       fine.raycast=()=>{};this.group.add(fine)

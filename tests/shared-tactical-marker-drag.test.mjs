@@ -88,7 +88,9 @@ function fixture(app) {
 
 for (const app of ['2d', '3d']) {
   test(`${app}: tactical markers remount when the tool changes and commit correctly at 0°, 37°, 90°, and 180°`, () => {
-    const { appDir, L, mapAt, mount, drag, position } = fixture(app)
+    const { L, mapAt, mount, drag, position } = fixture(app)
+    // Exercise each app's Leaflet dependencies against the one shared renderer.
+    const appDir = path.join(root, 'apps', '2d')
     const view = read(path.join(appDir, 'src/components/MapView.tsx'))
     for (const [layer, kind] of [['Team', 'team'], ['Operator', 'operator'], ['Vehicle', 'vehicle'], ['Building', 'building']]) {
       assert.match(view, new RegExp('<' + layer + 'Layer\\s+key=\\{\x60' + kind + '-interaction-\\$\\{interactive\\}\\x60\\}'))

@@ -1,6 +1,6 @@
 [package]
 name = "deltaforce-tactical-map"
-version = "0.2.1-beta.2"
+version = "0.3.0-beta.1"
 description = "三角洲战术地图 Windows WebView2 shell"
 edition = "2021"
 license = "MIT"

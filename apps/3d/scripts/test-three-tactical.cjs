@@ -293,8 +293,8 @@ const callbacks = ['onToggleLegend', 'onCommitDraw', 'onCommitSelectionMove', 'o
 
   test('render scheduler coalesces control changes and stops completely when idle', () => {
     let id = 0, enabled = true, frames = 0, moving = true
-    const pending = new Map()
-    const scheduler = new RenderScheduler(() => { frames++; if (moving) scheduler.invalidate(); return moving }, () => enabled, callback => { pending.set(++id, callback); return id }, key => pending.delete(key))
+    const pending = new Map(), continuousFrames = []
+    const scheduler = new RenderScheduler(continuous => { continuousFrames.push(continuous); frames++; if (moving) scheduler.invalidate(); return moving }, () => enabled, callback => { pending.set(++id, callback); return id }, key => pending.delete(key))
     for (let i = 0; i < 100; i++) scheduler.invalidate()
     assert.equal(pending.size, 1)
     for (let i = 0; i < 10; i++) { const [key, callback] = pending.entries().next().value; pending.delete(key); callback(0); assert.equal(pending.size, 1) }
@@ -302,6 +302,7 @@ const callbacks = ['onToggleLegend', 'onCommitDraw', 'onCommitSelectionMove', 'o
     const [key, callback] = pending.entries().next().value; pending.delete(key); callback(0)
     assert.equal(pending.size, 0)
     assert.equal(frames, 11)
+    assert.deepEqual(continuousFrames, [false, ...Array(10).fill(true)], 'reentrant motion still reports continuous frames to adaptive quality')
     enabled = false; scheduler.invalidate(); assert.equal(pending.size, 0)
     enabled = true; scheduler.invalidate(); scheduler.dispose(); assert.equal(pending.size, 0)
   })
