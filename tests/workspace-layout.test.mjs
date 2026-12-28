@@ -12,9 +12,13 @@ test('both development applications keep independent entries and dependencies', 
   assert.ok(runner.includes("path.join(root, 'apps', app)"))
 })
 test('raw source/resource aliases cannot be published through Git', () => {
-  for (const relative of ['apps/2d/source', 'apps/3d/source', 'apps/3d/resources', 'apps/2d/.tools', 'apps/2d/src-tauri/target', 'apps/3d/public/scene', 'apps/2d/dist-unified', 'runtime/3d']) {
+  for (const relative of ['apps/2d/source', 'apps/3d/source', 'apps/3d/resources', 'apps/2d/.tools', 'apps/2d/src-tauri/target', 'apps/3d/public/scene/trench/closeup', 'apps/2d/dist-unified', 'runtime/3d']) {
     // A trailing slash tests a directory rule even after the user cleans that cache.
     const result = spawnSync('git', ['check-ignore', relative + '/'], { cwd: root, encoding: 'utf8' })
+    assert.equal(result.status, 0, relative)
+  }
+  for (const relative of ['trench/manifest.json', 'vehicles/build-report.json', 'ascent/models-999.json']) {
+    const result = spawnSync('git', ['check-ignore', 'apps/3d/public/scene/' + relative], { cwd: root, encoding: 'utf8' })
     assert.equal(result.status, 0, relative)
   }
 })

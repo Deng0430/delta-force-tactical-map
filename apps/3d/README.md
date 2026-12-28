@@ -24,18 +24,18 @@
 
 ```powershell
 npm ci --prefix ../2d
-npm install
+npm ci
 npm run dev
 ```
 
 也可双击 [启动地图工具.cmd](启动地图工具.cmd)；旧的 [启动3D工具.cmd](启动3D工具.cmd) 仍可使用，两者打开同一个应用。默认从 `http://127.0.0.1:5174/` 启动，端口占用时自动选择下一可用端口并打开实际地址。`--no-open` 可只启动服务。
 
 ```powershell
-npm test
+npm run test:touch
 npm run build
 ```
 
-Windows 使用工作台现有的 Tauri + WebView2，Android 复用同一套 Capacitor 原生工程。两个安装包都按场景清单内置精简运行资源；不包含提取原件、归档图层和开发依赖。没有模型的源码检出仍能以 2D 运行。完整构建与校验见[双端发行说明](../../docs/unified-release.md)。
+仓库已包含 [三维运行清单](scene-assets.lock.json) 中的全部场景和载具。将构建生成的 `dist/` 内容发布到站点根路径即可使用 2D / 3D 工作台，无需外部模型库。Windows 使用 Tauri + WebView2，Android 复用同一套 Capacitor 原生工程。完整构建与校验见[双端发行说明](../../docs/unified-release.md)。
 
 横屏触控：单指平移，双指捏合缩放、旋转改变朝向、同向上下滑动调整俯仰。探索时用左下方摇杆移动，滑动画面转向；右下方可跳跃、加速或升降。切换到绘图工具时收起摇杆，选择“战术视角”退出探索。
 

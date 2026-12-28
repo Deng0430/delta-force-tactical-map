@@ -11,8 +11,8 @@
 **/source/
 **/resources/
 **/tmp/
-# The renderer and its schemas are source. Generated scenes, evidence,
-# unpacked meshes and local release staging must never enter Git.
+# Keep new scene outputs private by default. Only the reviewed runtime files
+# in apps/3d/scene-assets.lock.json are tracked; never add a whole scene tree.
 /apps/*/public/scene/
 /apps/3d/docs/*-audit.json
 /apps/3d/.scene-cache/

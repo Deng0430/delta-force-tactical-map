@@ -161,27 +161,30 @@ Windows 和 Android 应用都可以自由查看 PC 游戏数据或手游数据�
 | `Shift+单击` | 列表连续选择 |
 | `Backspace` | 删除选中内容 |
 
-### 本地开发
+### 本地开发与自行部署
 
-使用 Node.js 24，在仓库根目录运行：
+当前 `main` 分支包含 9 张地图和 16 种载具的三维运行资源（86 个文件，约 191 MiB）。正常克隆仓库即可构建 2D / 3D 工作台，无需另行下载模型或配置本地资源库。使用 Node.js 24，在仓库根目录运行：
 
 ```bash
 npm ci --prefix apps/2d
 npm ci --prefix apps/3d
-npm run dev:2d
+npm run check:assets
+npm run dev:3d
 ```
+
+自行部署时执行 `npm run build:3d`，将 `apps/3d/dist/` 的全部内容发布到静态站点根路径，保留 `scene/` 等子目录。当前 GitHub Pages 工作流仍发布独立的 2D 版。
 
 | 命令 | 用途 |
 | --- | --- |
 | `npm run dev:2d` | 启动 2D 工作台，默认端口 5173 |
 | `npm run dev:3d` | 启动 2D / 3D 工作台，默认端口 5174 |
 | `npm run build:pages` | 构建 2D 网页版 |
-| `npm run build:3d` | 构建统一工作台，无模型时保留 2D |
+| `npm run build:3d` | 构建 2D / 3D 网页版 |
 | `npm run check:assets` | 校验本地三维运行资源 |
 | `npm run build:win` | 构建 Windows WebView2 安装包 |
 | `npm run build:android` | 构建 Android APK |
 
-**源码仓库不包含三维场景包**。仅使用源码时，缺少模型的地图不会启用 3D。完整安装包需要另行准备有权使用的场景资源，两个平台应依次构建。详见[统一版构建和验收](docs/unified-release.md)。
+Windows 和 Android 安装包共用 `apps/2d/dist-unified`，请依次构建。资源范围、校验方法及平台依赖详见[统一版构建和验收](docs/unified-release.md)。
 
 ### 数据存储
 

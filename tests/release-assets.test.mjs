@@ -4,11 +4,13 @@ import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, realpathSync, rmSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import os from 'node:os'
 import { forbidden } from '../scripts/check-publish.mjs'
 import { sceneInventory,copyTrenchReleasePublic } from '../apps/3d/scripts/trenchReleaseAssets.ts'
 import { THREE_MAP_IDS } from '../apps/3d/src/config/mapSceneRegistry.ts'
 import calibration from '../apps/3d/src/config/mapMetricCalibration.json' with {type:'json'}
+import scenes from '../apps/3d/scene-assets.lock.json' with {type:'json'}
 
 function fixture(t) {
   const temp=realpathSync(mkdtempSync(path.join(os.tmpdir(),'map-release-check-')))
@@ -76,7 +78,17 @@ test('a corrupt block, incorrect map registration and escaping resource URL fail
   write(file,m)
   assert.throws(()=>sceneInventory(root),/无效/)
 })
+test('the published scene lock matches all and only the runtime catalog',()=>{
+  const root=fileURLToPath(new URL('../apps/3d/public/scene/',import.meta.url))
+  const assets=sceneInventory(root)
+  assert.deepEqual(Object.fromEntries(assets.map(({path,sha256})=>[path,sha256])),scenes)
+  for(const {path} of assets) assert(!forbidden('apps/3d/public/scene/'+path,scenes),path)
+})
 test('a forced stage cannot bypass publication checks',()=>{
-  for(const file of ['apps/3d/public/scene/trench/manifest.json','runtime/3d/vehicles/manifest.json','other/raw.umap','signing.properties','apps/2d/dist-unified/index.html']) assert(forbidden(file),file)
+  for(const file of ['apps/3d/public/scene/trench/manifest.json','apps/3d/public/scene/trench/closeup/geometry.json',
+    'apps/3d/public/scene/vehicles/mbt-evidence.json','apps/2d/public/scene/ascent/manifest.json',
+    'runtime/3d/vehicles/manifest.json','other/raw.umap','signing.properties','apps/2d/dist-unified/index.html']) assert(forbidden(file,scenes),file)
+  for(const file of ['trench/manifest.json','ascent/build-report.json','source/manifest.json','ascent/raw.umap'])
+    assert(forbidden('apps/3d/public/scene/'+file,{[file]:'unexpected'}),file)
   for(const file of ['apps/3d/src/three/TrenchScene.ts','scripts/check-publish.mjs','apps/3d/src/config/trenchZiplines.json']) assert(!forbidden(file),file)
 })

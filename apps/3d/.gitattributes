@@ -2,3 +2,6 @@
 *.cmd text eol=crlf
 # Frozen height tile manifests use exact UTF-8 byte counts.
 /public/maps/**/*.json text eol=lf
+# Frozen runtime assets include single-line gzip/base64 JSON. Preserve exact
+# SHA-256 bytes on every checkout and avoid multi-megabyte text diffs.
+/public/scene/** binary
