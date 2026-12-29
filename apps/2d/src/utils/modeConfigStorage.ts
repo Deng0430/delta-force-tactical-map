@@ -29,6 +29,7 @@ import { deployForPlatform, propsForPlatform, stagesForPlatform, type GameDataPl
 import { makeWinnerSpawnUid } from '../config/attackDefenseSpawns'
 import { EMBER_CLIENT_REGION_NOTE, syncEmberClientRegionZones, withEmberClientRegions, withEmberPcWinnerS1Region } from '../config/emberClientRegions'
 import { withEmberStageFourMap } from '../config/emberStageFour'
+import { withFlashpointStageFour } from '../config/flashpointStageFour'
 import { normalizeVehicleSpawnerInfo, syncEmberPcWinnerSpawnerInfo } from './vehicleSpawnerInfo'
 import { withTrenchPcWinnerData } from '../config/trenchPcWinnerData'
 import { trenchPcCommanderDefaults, trenchPcCommanderStageVehicles, withTrenchPcCommanderData } from '../config/trenchPcCommanderData'
@@ -50,7 +51,7 @@ import skyportPcHotfix from '../config/skyportPcHotfixData.json'
 import { skyportPcAttackDefenseDefaults, withSkyportPcAttackDefense } from '../config/skyportPcAttackDefense'
 import { reviewSkyportPcWinnerEvent, withSkyportPcWinnerVehicles } from '../config/skyportPcWinnerDeployment'
 import { SKYPORT_PC_COMMANDER_NOTE, withSkyportPcHotfix, withSkyportPcCommanderRules, withSkyportPcStageFour, withSkyportPcS2FsvCondition, withoutSkyportPcS2FsvNote, withSkyportPcZiplineMetadata } from '../config/skyportPcHotfix'
-import { brokentrackModeDefaults, mergeBrokentrackGameplay } from '../config/brokentrackGameplay'
+import { brokentrackGunMarker, brokentrackModeDefaults, mergeBrokentrackGameplay } from '../config/brokentrackGameplay'
 import { migrateMobileClient, mobileClientIds, withMobileClient } from '../config/mobileClient'
 import { phoneMapIds, restoreEmberPhoneAmmo, withPhoneUpdate } from '../config/phoneUpdate'
 import { refreshTriggerLabel } from './vehicleRefreshRules'
@@ -61,7 +62,7 @@ import { isUneditedV47Map } from './legacyModeDefaults47'
 export const MODE_CONFIG_STORAGE_KEY = 'deltaforce-mode-configs-v1'
 export const MODE_CONFIG_SYNC_CHANNEL = 'deltaforce-mode-config-sync-v1'
 export const MODE_CONFIG_SYNC_MESSAGE = 'deltaforce-mode-config-sync'
-const MODE_STORAGE_VERSION = 83 as const
+const MODE_STORAGE_VERSION = 84 as const
 
 const SIDES: Side[] = ['attack', 'defense']
 const VERIFICATIONS: ModeConfigVerification[] = ['draft', 'confirmed']
@@ -121,13 +122,13 @@ function skyportCommanderDraft(source?: ModeMapOverride): ModeMapOverride {
 
 /** Factory data only; the editor must not rebuild frozen rules from marker geometry. */
 export function createAttackDefenseModeMap(mapId: string, platform: GameDataPlatform): ModeMapOverride {
-  if (platform === 'mobile') return withPhoneUpdate(mobileFactoryV79(mapId, 'attack-defense'), 'attack-defense')
+  if (platform === 'mobile') return withFlashpointStageFour(withPhoneUpdate(mobileFactoryV79(mapId, 'attack-defense'), 'attack-defense'))
   if (mapId === 'brokentrack') return brokentrackModeDefaults('attack-defense', platform)
   if (platform === 'pc') {
     if (mapId === 'ascent') return ascentPcAttackDefenseDefaults()
     if (mapId === 'skyport') return skyportPcAttackDefenseDefaults()
     const snapshot = pcOrdinaryAttackDefenseDefaults(mapId)
-    if (snapshot) return snapshot
+    if (snapshot) return withFlashpointStageFour(snapshot)
   }
   return syncModeMapFromAttackDefense(mapId, stagesForPlatform(platform)[mapId] ?? [], propsForPlatform(platform), deployForPlatform(platform))
 }
@@ -172,7 +173,8 @@ function defaultStore(): ModeConfigStore {
   winner.maps = winnerPcMaps
   winnerPcMaps.ascent = withAscentPcData(winnerPcMaps.ascent)
   winnerPcMaps.ascent = withAscentPcWinnerDeployment(winnerPcMaps.ascent)
-  winnerPcMaps.flashpoint = withFlashpointPcWinnerData(winnerPcMaps.flashpoint)
+  winnerPcMaps.flashpoint = withFlashpointStageFour(withFlashpointPcWinnerData(winnerPcMaps.flashpoint))
+  winnerMobileMaps.flashpoint = withFlashpointStageFour(winnerMobileMaps.flashpoint)
   winnerPcMaps.stormeye = withStormeyePcWinnerData(winnerPcMaps.stormeye)
   winnerPcMaps.ember = emberPcCommanderDefaults()
   winnerPcMaps.trench = trenchPcCommanderDefaults()
@@ -2094,6 +2096,22 @@ export function normalizeModeConfigStore(value: unknown): ModeConfigStore | null
       target.maps = target.platformMaps?.pc ?? target.maps
     }
   }
+  // v84: clone only the user's own S3, after all previous platform migrations.
+  // Existing S4 edits and custom modes must not be overwritten on load.
+  if (sourceVersion < 84) {
+    for (const profile of [attackDefense, winner]) {
+      if (!profile?.platformMaps) continue
+      for (const platform of ['pc', 'mobile'] as const) {
+        const maps = profile.platformMaps[platform]
+        if (!maps?.flashpoint) continue
+        const event = withFlashpointStageFour(maps.flashpoint)
+        if (event === maps.flashpoint) continue
+        maps.flashpoint = event
+        profile.updatedAt = event.updatedAt
+      }
+      profile.maps = profile.platformMaps.pc ?? profile.maps
+    }
+  }
   return { version: MODE_STORAGE_VERSION, activeModeId, profiles }
 }
 
@@ -2453,7 +2471,11 @@ export function buildRuntimeModeData(
   const profileMaps = modeMapsForPlatform(profile, gameDataPlatform)
   const config = profileMaps[mapId] ?? emptyModeMapOverride(mapId)
   const issues = validateModeMapConfig(mapId, config)
-  return { map: buildRuntimeModeMap(mapId, config, gameDataPlatform, profile.id), issues }
+  const map = buildRuntimeModeMap(mapId, config, gameDataPlatform, profile.id)
+  if (mapId === 'brokentrack' && (profile.id === 'attack-defense' || profile.id === 'winner-takes-all')) {
+    map.props = map.props.map(brokentrackGunMarker)
+  }
+  return { map, issues }
 }
 
 export function buildOfficialModeData(

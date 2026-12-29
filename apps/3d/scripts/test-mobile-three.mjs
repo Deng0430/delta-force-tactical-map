@@ -70,6 +70,52 @@ test('touch: two fingers tilt, twist and zoom even with an editing tool; release
   assert.ok(last.equals(camera.position));assert.deepEqual(events,['begin','end'])
 })
 
+test('touch: pure twist at the top-down limit preserves pitch and zoom in either event order', t=>{
+  const {camera,controls,events,send}=scene(t)
+  for (const reverse of [false,true]) {
+    camera.position.set(0,100,.001)
+    controls.update()
+    send('down',1,50,100);send('down',2,150,100)
+    const steps=[[1,100,50],[2,100,150]]
+    for(const step of reverse ? steps.reverse() : steps) send('move',...step)
+    assert.ok(Math.abs(camera.position.y-100)<1e-7)
+    assert.ok(Math.abs(Math.atan2(camera.position.x,camera.position.z)-Math.PI/2)<1e-6)
+    send('up',1,100,50);send('up',2,100,150)
+    assert.deepEqual(events.splice(0),['begin','end'])
+  }
+})
+
+test('touch: one stationary thumb can pivot the view and re-grip without a new pan',t=>{
+  const {camera,controls,events,send}=scene(t)
+  send('down',1,100,100);send('down',2,200,100)
+  send('move',2,100,200)
+  assert.ok(camera.position.distanceTo(new Vector3(80,60,0))<1e-6)
+  send('up',2,100,200)
+  send('move',1,110,110)
+  assert.ok(controls.target.equals(new Vector3()))
+  send('down',3,210,110);send('move',3,110,10)
+  assert.ok(camera.position.distanceTo(new Vector3(0,60,80))<1e-6)
+  send('up',1,110,110);send('up',3,110,10)
+  assert.deepEqual(events,['begin','end'])
+})
+
+test('touch: a map label receives a tap once, never during a drag, pair or cancellation', t=>{
+  const {camera,events,send,rig}=scene(t)
+  const label=new EventTarget()
+  let taps=0
+  rig.markerTap=ev=>ev.target===label ? ()=>{ taps++ } : null
+  send('down',1,50,100,label);send('up',1,50,100)
+  assert.equal(taps,1)
+  send('down',2,50,100,label);send('move',2,150,100);send('up',2,150,100)
+  assert.ok(camera.position.x<0)
+  send('down',3,50,100,label);send('down',4,150,100,label)
+  send('move',4,50,200);send('up',4,50,200);send('up',3,50,100)
+  assert.ok(Math.abs(camera.position.z)<1e-6)
+  send('down',5,50,100,label);send('cancel',5,50,100)
+  assert.equal(taps,1)
+  assert.deepEqual(events,['begin','end','begin','end','begin','end','begin','cancel','end'])
+})
+
 test('touch: a held marker excludes the camera, editing is single-owner and cancellation recovers',t=>{
   const {events,send,rig}=scene(t)
   send('down',41,30,30,new EventTarget())
@@ -102,6 +148,46 @@ test('analog walk, look, jump and flight use the same eye and stop when interrup
   assert.equal(explorer.update(.05),false)
   assert.ok(camera.position.equals(frozen))
   explorer.exit();assert.deepEqual(camera.position.toArray(),[0,60,80])
+})
+
+test('jump pad: independent stick, look and double taps switch flight in both directions',t=>{
+  const {camera,canvas,controls}=scene(t)
+  const explorer=new ExplorerCamera(camera,canvas,controls.target,()=>0,()=>{},()=>{})
+  t.after(()=>explorer.dispose())
+  explorer.enter()
+  explorer.setStick(0,1); explorer.hold('fast',true)
+  const start=camera.position.clone()
+  explorer.pressJump('pad',100)
+  explorer.lookBy(50,10)
+  explorer.update(.04)
+  assert.ok(camera.position.z<start.z && camera.position.y>start.y)
+  explorer.pressJump('pad',310)
+  assert.equal(explorer.mode,'fly')
+  explorer.hold('rise',true)
+  const inAir=camera.position.clone()
+  explorer.update(.04)
+  assert.ok(camera.position.z<inAir.z && camera.position.y>inAir.y)
+  explorer.hold('rise',false)
+  explorer.pressJump('pad',430)
+  assert.equal(explorer.mode,'fly')
+  explorer.pressJump('pad',620)
+  assert.equal(explorer.mode,'walk')
+  const descent=camera.position.clone()
+  explorer.update(.04)
+  assert.ok(camera.position.z<descent.z && camera.position.y<descent.y)
+})
+
+test('jump pad: cancellation, delayed taps, mixed input and blur cannot trigger flight',t=>{
+  const {camera,canvas,controls}=scene(t)
+  const explorer=new ExplorerCamera(camera,canvas,controls.target,()=>0,()=>{},()=>{})
+  t.after(()=>explorer.dispose())
+  explorer.enter()
+  explorer.pressJump('pad',100);explorer.cancelPadTap()
+  explorer.pressJump('pad',200);explorer.pressJump('pad',680)
+  explorer.pressJump('keyboard',700);explorer.pressJump('pad',720)
+  window.dispatchEvent(new Event('blur'))
+  explorer.pressJump('pad',800)
+  assert.equal(explorer.mode,'walk')
 })
 
 test('mobile render budgets cap continuous work and do not poll an idle or hidden scene',()=>{

@@ -32,7 +32,12 @@ __pycache__/
 
 # Existing tracked files in scene-assets.lock.json are the runtime subset.
 # Ignore every additional local scene, archive or extraction by default.
-/public/scene/
+!/public/scene/
+/public/scene/*
+# The single new C1 runtime shard is verified by scene-assets.lock.json.
+!/public/scene/flashpoint/
+/public/scene/flashpoint/*
+!/public/scene/flashpoint/models-2.json
 # 3D tactical web application build outputs
 /dist-unified/
 /node_modules/

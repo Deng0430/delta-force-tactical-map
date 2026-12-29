@@ -83,13 +83,15 @@ for (const [mapId, logicalMapId, objectives, bases, areas] of [
 
   test(`${mapId}: all candidates bind both the actual PC ordinary runtime and the read-only mode editor`, () => {
     assert.deepEqual(issues, [])
-    assert.equal(map.stages.flatMap((stage) => stage.points).length, objectives)
-    assert.equal(map.stages.flatMap((stage) => stage.spawns).length, bases)
+    assert.equal(map.stages.flatMap((stage) => stage.points).length, objectives + (mapId === 'flashpoint' ? 2 : 0))
+    assert.equal(map.stages.flatMap((stage) => stage.spawns).length, bases + (mapId === 'flashpoint' ? 4 : 0))
     const before = structuredClone(config)
     for (const stage of map.stages) {
+      const event = mapId === 'flashpoint' && stage.id === 'S4'
+      const sourceStage = event ? 'S3' : stage.id
       for (const point of stage.points) {
         const key = `${stage.id}/${point.icon}`
-        const source = data.objectives.find((source) => source.stageId === stage.id && source.icon === point.icon)
+        const source = data.objectives.find((source) => source.stageId === sourceStage && source.icon === point.icon)
         assert.ok(source, key)
         const candidate = objective(mapId, platform, mode, stage.id, point)
         assert.deepEqual(candidate, { id: source.id, groups: source.groups.map((group) => ({
@@ -111,7 +113,8 @@ for (const [mapId, logicalMapId, objectives, bases, areas] of [
       }
       for (const spawn of stage.spawns) {
         const key = `${stage.id}/${spawn.uid}`
-        const source = data.bases.find((source) => source.stageId === stage.id && source.spawnUid === spawn.uid)
+        const source = data.bases.find((source) => source.stageId === sourceStage &&
+          (event ? 'flashpoint_S4:' + source.spawnUid : source.spawnUid) === spawn.uid)
         assert.ok(source, key)
         const candidate = base(mapId, platform, mode, stage.id, spawn)
         assert.deepEqual(candidate, { sourceHubActor: source.sourceHubActor, side: source.side,

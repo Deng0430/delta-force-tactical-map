@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { createConfigLoader } = require('./lib/load-config-module.cjs')
 const load = createConfigLoader()
-const { buildMapPropZiplineDisplay, normalizeZiplineEndpoint } = load('src/utils/mapZiplines.ts')
+const { buildMapPropZiplineDisplay, normalizeZiplineEndpoint, withSpatialZiplineAnchors } = load('src/utils/mapZiplines.ts')
 const snapshot = load('src/config/skyportPcHotfixData.json')
 const ascent = load('src/config/ascentPcZiplines.json')
 globalThis.localStorage = { getItem: () => null, setItem: () => {} }
@@ -42,6 +42,75 @@ test('Legacy unpaired markers stay unchanged; malformed metadata and cross-stage
   const pair = clone(snapshot.sharedZiplineProps.filter((p) => p.zipline.lineId === span.zipline.lineId))
   pair[1].stage = 'S4'
   assert.equal(buildMapPropZiplineDisplay(pair).connections.length, 0)
+})
+
+test('3D pairs vertical and inclined anchors in metres, preserving 2D, stages and missing endpoints', () => {
+  const point = (endpoint, elevationMeters, orientation = 'vertical', lng = 35) => ({
+    name:'滑索', icon:'q_hs', lat:-112, lng, stage:'S1', zipline:{lineId:'pair', endpoint, orientation, elevationMeters},
+  })
+  const pair = [point('green', 12), point('red', -48)]
+  const before = clone(pair)
+  const spatial = buildMapPropZiplineDisplay(pair, '3d')
+  assert.deepEqual(spatial.connections[0].latlngs, [[-112,35,12],[-112,35,-48]])
+  assert.deepEqual(spatial.endpoints, pair)
+  assert.equal(spatial.markers.length, 0)
+  assert.equal(spatial.midpoints[0].prop.zipline.elevationMeters, -18)
+  assert.deepEqual(pair,before)
+  assert.deepEqual(buildMapPropZiplineDisplay(pair,'2d').markers, [pair[1]])
+  assert.equal(buildMapPropZiplineDisplay([pair[0],{...pair[1],stage:'S2'}],'3d').connections.length,0)
+  const span = [point('green',0,'span'),point('red',-42,'span',47)]
+  assert.deepEqual(buildMapPropZiplineDisplay(span).connections[0].latlngs, [[-112,35],[-112,47]])
+  assert.equal(buildMapPropZiplineDisplay(span,'3d').midpoints[0].prop.zipline.elevationMeters, -21)
+  delete span[1].zipline.elevationMeters
+  const custom = buildMapPropZiplineDisplay(span,'3d')
+  assert.deepEqual(custom.midpoints[0].anchors, [[-112,35,0],[-112,47]])
+  assert.equal(custom.midpoints[0].prop.zipline.elevationMeters, undefined)
+})
+
+test('Skyport S4 expands the two coincident XY pairs in 3D only, leaving custom and edited data alone', () => {
+  const source = snapshot.attackDefense.props.filter((p) => p.zipline)
+  const before = clone(source)
+  const expand = (props) => withSpatialZiplineAnchors(props, 'skyport', 'pc', 'winner-takes-all')
+  const spatial = expand(source)
+  assert.equal(spatial.length, 42)
+  assert.equal(buildMapPropZiplineDisplay(spatial, '3d').connections.length, 21)
+  assert.deepEqual(spatial.slice(-2).map((p) => [p.stage, p.lat, p.lng, p.zipline.endpoint, p.zipline.elevationMeters]), [
+    ['S4', -84.70834, 100.53282, 'red', 12.4731396484375],
+    ['S4', -85.55725, 101.54171, 'red', 12.4731396484375],
+  ])
+  assert.deepEqual(source, before)
+  assert.equal(expand(spatial), spatial)
+  assert.equal(withSpatialZiplineAnchors(source, 'skyport', 'mobile', 'winner-takes-all'), source)
+  assert.equal(withSpatialZiplineAnchors(source, 'skyport', 'pc', 'custom'), source)
+  assert.equal(withSpatialZiplineAnchors(source, 'ember', 'pc', 'attack-defense'), source)
+  const edited = clone(source.filter((p) => p.zipline.lineId !== spatial.at(-1).zipline.lineId))
+  edited.find((p) => p.zipline.lineId === spatial.at(-2).zipline.lineId).lat -= 1
+  assert.equal(expand(edited), edited)
+})
+
+test('all active 3D maps carry their original zipline heights on both platforms and both modes', () => {
+  const store = loadModeConfigStore()
+  for(const id of ['trench','ascent','flashpoint','stormeye','skyport','ember','brokentrack','fault','colosseum']) {
+    let count = 0
+    for(const platform of ['pc','mobile']) for(const mode of ['attack-defense','winner-takes-all']) {
+      const source = buildRuntimeModeData(profile(store,mode),platform,id).map.props.filter(p=>p.zipline)
+      const props = withSpatialZiplineAnchors(source,id,platform,mode)
+      const spatial = buildMapPropZiplineDisplay(props,'3d')
+      assert.equal(spatial.markers.length, 0, [id,platform,mode].join('/'))
+      assert.equal(spatial.endpoints.length, props.length)
+      for(const {id:lineId,latlngs} of spatial.connections) {
+        const ends = props.filter(p=>JSON.stringify([p.stage,p.zipline.lineId])===lineId)
+        assert.equal(ends.length, 2)
+        for(const [index,color] of ['green','red'].entries()) {
+          const p = ends.find(p=>p.zipline.endpoint===color)
+          assert.ok(Number.isFinite(latlngs[index][2]))
+          assert.deepEqual(latlngs[index], [p.lat,p.lng,p.zipline.elevationMeters])
+        }
+      }
+      count += spatial.connections.length
+    }
+    assert.ok(count > 0, id)
+  }
 })
 
 test('Span midpoint is derived without mutating endpoint data; standalone HTML helper matches runtime', () => {

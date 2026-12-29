@@ -1,7 +1,7 @@
 import { Box3 } from 'three'
 import type { Vector3 } from 'three'
 
-type GeoVertex = { lat: number; lng: number }
+type GeoVertex = { lat: number; lng: number; alt?: number }
 export interface GroundCircle {
   getLatLng: () => GeoVertex
   getRadius: () => number
@@ -31,6 +31,18 @@ interface CachedRing extends GroundPath {
   scale: number
 }
 
+export function isZiplinePath(className?: string): boolean {
+  return className != null && /(?:^|\s)map-zipline-connection(?:$|\s)/.test(className)
+}
+
+/** Leaflet alt is an absolute world elevation (UE Z in metres), not a lift
+ * above the terrain. Underground and negative coordinates are intentional. */
+export function overlayWorldPoint(surface: GroundOverlaySurface, lat: number, lng: number, alt?: number) {
+  const point = surface.toWorld(lat, lng)
+  if (alt != null && Number.isFinite(alt)) point.y = alt * surface.exaggeration
+  return point
+}
+
 const REGION_CLASSES = new Set(['demo-map-activity', 'demo-map-capture', 'demo-map-frontline'])
 export function isGroundRegion(className?: string): boolean {
   return className != null && className.split(/\s+/).some(name => REGION_CLASSES.has(name))
@@ -45,8 +57,27 @@ export function isSupportRange<T extends { options: { className?: string }; getL
 export class GroundOverlayPaths {
   private readonly rings = new WeakMap<readonly GeoVertex[], Map<string, CachedRing>>()
   private readonly circles = new WeakMap<GroundCircle, { lat: number; lng: number; radius: number; scale: number; ring: GeoVertex[] }>()
+  private readonly cables = new WeakMap<readonly GeoVertex[], GroundPath & {
+    ends: GeoVertex[]; scale: number; exaggeration: number; terrainRevision: number
+  }>()
 
   constructor(private readonly surface: GroundOverlaySurface) {}
+
+  /** A cable connects its anchors directly. Legacy/custom endpoints with no
+   * elevation fall back to the ground at that end only, never along the span. */
+  zipline(ring: readonly GeoVertex[], heights?: readonly (number | null)[]): GroundPath {
+    const { metersPerMapUnit: scale, exaggeration, displayRevision: terrainRevision } = this.surface
+    const prior = this.cables.get(ring)
+    if (prior && prior.scale === scale && prior.exaggeration === exaggeration && prior.ends.length === ring.length &&
+        ring.every(({ lat, lng, alt }, i) => prior.ends[i].lat === lat && prior.ends[i].lng === lng &&
+          prior.ends[i].alt === (heights?.[i] ?? alt) && (Number.isFinite(heights?.[i] ?? alt) || prior.terrainRevision === terrainRevision))) return prior
+    const ends = ring.map(({ lat, lng, alt }, i) => ({ lat, lng, alt: heights?.[i] ?? alt }))
+    const points = ends.map(({ lat, lng, alt }) => overlayWorldPoint(this.surface, lat, lng, alt))
+    const entry = { ends, scale, exaggeration, terrainRevision,
+      points, bounds: new Box3().setFromPoints(points), revision: 0 }
+    this.cables.set(ring, entry)
+    return entry
+  }
 
   /** CRS.Simple circle radii are already in map units. Keep the original
    * horizontal radius; only Y follows the displayed terrain. */

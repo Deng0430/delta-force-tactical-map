@@ -2,7 +2,7 @@ export interface ZiplineEndpointInfo {
   lineId: string
   orientation: 'vertical' | 'span'
   endpoint: 'green' | 'red'
-  /** Optional for inclined lines; mandatory when the two ends share one map position. */
+  /** Absolute world Z in metres, including negative elevations. Optional for inclined lines. */
   elevationMeters?: number
 }
 
@@ -34,13 +34,20 @@ interface ZiplineProp {
   zipline?: ZiplineEndpointInfo
 }
 
-/** Self-contained so exported tactical HTML uses the same pairing and collapse rules. */
-export function buildMapPropZiplineDisplay<T extends ZiplineProp>(props: T[], collapseVertical = true) {
+/** Self-contained so exported tactical HTML uses the same pairing and collapse rules.
+ * The legacy boolean controls 2D vertical collapse; 3D exposes both anchors. */
+export function buildMapPropZiplineDisplay<T extends ZiplineProp>(props: T[], view: '2d' | '3d' | boolean = '2d') {
+  type Coordinate = [number, number, number?]
+  const spatial = view === '3d'
   const groups = new Map<string, T[]>()
   const hidden = new Set<T>()
-  const connections: { id: string; latlngs: [number, number][] }[] = []
+  const connections: { id: string; latlngs: Coordinate[] }[] = []
   const endpoints: T[] = []
-  const midpoints: { id: string; prop: T }[] = []
+  const midpoints: { id: string; prop: T; anchors?: Coordinate[] }[] = []
+  const position = (prop: T): Coordinate => {
+    const height = prop.zipline?.elevationMeters
+    return spatial && Number.isFinite(height) ? [prop.lat, prop.lng, height] : [prop.lat, prop.lng]
+  }
   for (const prop of props) {
     if (prop.name !== '滑索' || prop.icon !== 'q_hs' || !prop.zipline) continue
     const key = JSON.stringify([prop.stageId ?? prop.stage ?? '', prop.zipline.lineId])
@@ -49,23 +56,32 @@ export function buildMapPropZiplineDisplay<T extends ZiplineProp>(props: T[], co
     groups.set(key, group)
   }
   for (const [id, group] of groups) {
-    if (group.every((prop) => prop.zipline!.orientation === 'vertical')) {
-      if (collapseVertical && group.length === 2 && group[0].zipline!.endpoint !== group[1].zipline!.endpoint) {
+    const vertical = group.every((prop) => prop.zipline!.orientation === 'vertical')
+    if (vertical && !spatial) {
+      if (view !== false && group.length === 2 && group[0].zipline!.endpoint !== group[1].zipline!.endpoint) {
         const lower = group.reduce((a, b) => (a.zipline!.elevationMeters ?? Infinity) <= (b.zipline!.elevationMeters ?? Infinity) ? a : b)
         group.forEach((prop) => { if (prop !== lower) hidden.add(prop) })
       }
       continue
     }
-    if (!group.every((prop) => prop.zipline!.orientation === 'span')) continue
+    if (!vertical && !group.every((prop) => prop.zipline!.orientation === 'span')) continue
     const green = group.filter((prop) => prop.zipline!.endpoint === 'green')
     const red = group.filter((prop) => prop.zipline!.endpoint === 'red')
     if (green.length !== 1 || red.length !== 1) continue
-    if (green[0].lat === red[0].lat && green[0].lng === red[0].lng) continue
-    connections.push({ id, latlngs: [[green[0].lat, green[0].lng], [red[0].lat, red[0].lng]] })
-    endpoints.push(green[0], red[0])
-    hidden.add(green[0])
-    hidden.add(red[0])
-    midpoints.push({ id, prop: { ...green[0], lat: (green[0].lat + red[0].lat) / 2, lng: (green[0].lng + red[0].lng) / 2 } })
+    const a = green[0], b = red[0]
+    if (!vertical && a.lat === b.lat && a.lng === b.lng) continue
+    const latlngs = [position(a), position(b)]
+    const za = latlngs[0][2], zb = latlngs[1][2]
+    if (vertical && (za == null || zb == null || za === zb)) continue
+    connections.push({ id, latlngs })
+    endpoints.push(a, b)
+    hidden.add(a)
+    hidden.add(b)
+    const prop = { ...a, lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 }
+    if (spatial) {
+      prop.zipline = { ...a.zipline!, elevationMeters: za != null && zb != null ? (za + zb) / 2 : undefined }
+      midpoints.push({ id, prop, anchors: latlngs })
+    } else midpoints.push({ id, prop })
   }
   return { markers: props.filter((prop) => !hidden.has(prop)), connections, endpoints, midpoints }
 }

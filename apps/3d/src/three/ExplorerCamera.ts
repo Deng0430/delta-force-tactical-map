@@ -4,6 +4,7 @@ export type ExplorationMode = 'orbit' | 'walk' | 'fly'
 export const EXPLORER_EYE_HEIGHT = 1.7
 const GRAVITY = 10 // m/s²
 const JUMP_SPEED = 4.5 // m/s, just over one metre at the apex
+const DOUBLE_JUMP_MS = 320
 const MOVEMENT = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'Space', 'KeyQ', 'KeyE'])
 // Ignore cursor-warp / resumed-input spikes rather than turning a full circle.
 // Ordinary deltas retain the existing sensitivity, with no per-frame smoothing.
@@ -16,7 +17,7 @@ export class ExplorerCamera {
   private keys = new Set<string>()
   private stick = new THREE.Vector2()
   private held = new Set<'fast' | 'rise' | 'descend'>()
-  private lastSpace = -Infinity
+  private lastJump: { source:'keyboard'|'pad'; at:number } | null = null
   private yaw = 0
   private pitch = 0
   private verticalSpeed = 0
@@ -62,7 +63,7 @@ export class ExplorerCamera {
     const ground = this.ground(walkX,walkZ,undefined,y)
     this.camera.position.set(walkX, ground + EXPLORER_EYE_HEIGHT, walkZ)
     this.camera.fov = 68; this.camera.near = .08; this.camera.updateProjectionMatrix()
-    this.mode = 'walk'; this.verticalSpeed = 0; this.grounded = true; this.released = false; this.lastSpace = -Infinity
+    this.mode = 'walk'; this.verticalSpeed = 0; this.grounded = true; this.released = false; this.lastJump = null
     this.orient(); this.onMode(this.mode); this.invalidate()
   }
 
@@ -77,6 +78,13 @@ export class ExplorerCamera {
   private orient(): void {
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
     this.target.copy(this.camera.position).add(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10))
+  }
+  /** A stage swap may restore a floor above the prior eye position. Do not
+   * keep falling through it or sweep the old capsule up through the ceiling. */
+  onFloorRestored(): void {
+    this.verticalSpeed = 0
+    this.grounded = this.mode === 'walk'
+    this.orient()
   }
   setBearing(degrees: number): void { this.yaw = THREE.MathUtils.euclideanModulo(THREE.MathUtils.degToRad(degrees) + Math.PI, Math.PI * 2) - Math.PI; this.orient(); this.invalidate() }
   setStick(right: number, forward: number): void {
@@ -95,15 +103,31 @@ export class ExplorerCamera {
     this.grounded = false
     this.invalidate()
   }
+  /** Fire immediately: the stick may own the primary touch, and the second
+   * finger won't necessarily generate a browser click. Never combine inputs
+   * from the physical keyboard and the on-screen jump pad into a double tap. */
+  pressJump(source:'keyboard'|'pad', at = performance.now()): void {
+    if (this.mode === 'orbit') return
+    const last = this.lastJump
+    if (last?.source === source && at >= last.at && at - last.at <= DOUBLE_JUMP_MS) {
+      this.toggleFlight()
+    } else {
+      this.lastJump = { source, at }
+      this.jump()
+    }
+  }
+  cancelPadTap(): void {
+    if (this.lastJump?.source === 'pad') this.lastJump = null
+  }
   toggleFlight(): void {
     if (this.mode === 'orbit') return
     this.mode = this.mode === 'fly' ? 'walk' : 'fly'
     this.held.delete('rise'); this.held.delete('descend')
-    this.verticalSpeed = 0; this.grounded = false; this.lastSpace = -Infinity
+    this.verticalSpeed = 0; this.grounded = false; this.lastJump = null
     this.onMode(this.mode); this.invalidate()
   }
   releaseTouch(): void {
-    this.held.clear(); this.stick.set(0,0)
+    this.held.clear(); this.stick.set(0,0); this.cancelPadTap()
   }
   private editing(event: KeyboardEvent): boolean {
     const target = event.target
@@ -118,19 +142,11 @@ export class ExplorerCamera {
     if (event.code === 'Escape') { this.suspend(); return }
     if (!MOVEMENT.has(event.code)) return
     event.preventDefault(); event.stopPropagation()
-    if (event.code === 'Space' && !event.repeat) {
-      const now = performance.now()
-      if (now - this.lastSpace <= 320) {
-        this.toggleFlight()
-      } else {
-        this.lastSpace = now
-        this.jump()
-      }
-    }
+    if (event.code === 'Space' && !event.repeat) this.pressJump('keyboard')
     this.keys.add(event.code); this.invalidate()
   }
   private keyup = (event: KeyboardEvent) => { if (this.keys.delete(event.code)) this.invalidate() }
-  private clearKeys = () => { this.keys.clear(); this.releaseTouch(); this.lastSpace = -Infinity; this.lookDragging = false; this.skipLockedMove = true }
+  private clearKeys = () => { this.keys.clear(); this.releaseTouch(); this.lastJump = null; this.lookDragging = false; this.skipLockedMove = true }
   private visibility = () => { if (document.hidden) this.clearKeys() }
   private pointerlockchange = () => {
     const locked = document.pointerLockElement === this.element

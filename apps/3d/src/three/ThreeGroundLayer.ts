@@ -201,11 +201,14 @@ export class ThreeGroundLayer {
     }
     position.needsUpdate = true; item.line.geometry.computeBoundingSphere()
   }
-  updateFrame(camera: THREE.PerspectiveCamera, height: number, revision: number, exaggeration: number): void {
+  updateFrame(camera: THREE.PerspectiveCamera, height: number, revision: number, exaggeration: number, exploring = false): void {
     const terrainChanged = revision !== this.surfaceRevision || exaggeration !== this.surfaceExaggeration
     this.surfaceRevision = revision; this.surfaceExaggeration = exaggeration
     const focalPixels = camera.projectionMatrix.elements[5] * Math.max(1,height) / 2
     for (const item of this.rings.values()) {
+      const material = item.line.material as THREE.LineBasicMaterial
+      material.depthTest = exploring
+      item.line.position.y = exploring ? .04 : 0
       if (terrainChanged) item.center.copy(this.options.toWorld(item.lat,item.lng))
       const depth = -this.inView.copy(item.center).applyMatrix4(camera.matrixWorldInverse).z
       const radius = Math.max(item.radius, Math.min(5, depth * 3.5 / focalPixels))

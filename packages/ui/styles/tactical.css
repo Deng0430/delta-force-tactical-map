@@ -4550,9 +4550,9 @@ input[type='range']:focus-visible {
 
 .leaflet-control.map-metric-scale {
   padding: 7px 10px 8px;
-  border: 1px solid var(--line-0);
-  border-radius: 2px;
-  background: rgba(14, 17, 18, 0.9);
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 1px #000);
   color: var(--tx-0);
   font: 11px/1.4 'Segoe UI', 'Microsoft YaHei', sans-serif;
   font-variant-numeric: tabular-nums;
@@ -4562,7 +4562,7 @@ input[type='range']:focus-visible {
 }
 
 .map-metric-scale-ruler { position: relative; padding-top: 18px; }
-.map-metric-scale-zero { position: absolute; left: 0; top: 0; color: var(--tx-1); }
+.map-metric-scale-zero { position: absolute; left: 0; top: 0; }
 .map-metric-scale-value { position: absolute; right: 0; top: 0; white-space: nowrap; }
 .map-metric-scale-bar { height: 6px; border: solid var(--green); border-width: 0 2px 2px; }
 

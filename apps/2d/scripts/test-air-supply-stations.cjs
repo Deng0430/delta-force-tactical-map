@@ -29,7 +29,7 @@ function oldStore() {
 
 test('both PC modes have two badged air stations per map, independent of mobile/ground stations', () => {
   const store = loadModeConfigStore()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   for (const mode of ['attack-defense', 'winner-takes-all']) for (const id of ['ascent', 'stormeye', 'skyport']) {
     const target = map(store, mode, id)
     assert.equal(air(target).length, 2)
@@ -122,7 +122,7 @@ test('v56 adds only skyport PC air stations, preserving ground, zipline, custom 
   store.profiles.push({ ...structuredClone(profile(store)), id: 'my-mode' })
   const before = structuredClone(store)
   const updated = normalizeModeConfigStore(store)
-  assert.equal(updated.version, 83)
+  assert.equal(updated.version, 84)
   assert.deepEqual(store, before)
   for (const mode of ['attack-defense', 'winner-takes-all']) {
     const target = map(updated, mode, 'skyport')

@@ -80,6 +80,28 @@ async function checkMap(id, limit) {
     terrain.setMode('material')
     assert.equal(material.map.image.width, Math.min(limit, 2048))
     assert.equal(material.wireframe, false)
+    if (id === 'flashpoint') {
+      const atC1 = () => terrain.toWorld(-120.87768977337798,170.00786732696562)
+      const phase = () => {
+        const visible = new Set()
+        terrain.root.traverseVisible(node => { if (node.userData.phase) visible.add(node.userData.phase) })
+        return [...visible]
+      }
+      const floor = atC1()
+      assert.deepEqual(phase(), ['standard'])
+      assert.ok(Math.abs(floor.y + 77.5) < .1)
+      terrain.setMajorEvent(true)
+      assert.deepEqual(phase(), ['event'])
+      const pit = atC1()
+      assert.ok(pit.y < floor.y - 20)
+      const eye = pit.clone().add(new THREE.Vector3(0,1.7,0))
+      assert.equal(terrain.setMajorEvent(false,eye),true)
+      assert.deepEqual(phase(), ['standard'])
+      assert.equal(atC1().y, floor.y)
+      assert.ok(Math.abs(eye.y - floor.y - 1.7) < .01)
+      assert.equal(terrain.setMajorEvent(false,eye),false)
+      console.log('PASS packaged C1: standard → event → standard without resource reload')
+    }
     console.log('PASS', id, stats.instances, 'instances;', stats.triangles, 'triangles')
   } finally {
     controller.abort()

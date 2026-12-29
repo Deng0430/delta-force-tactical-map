@@ -45,6 +45,9 @@ const performanceCaptureEnabled = () => import.meta.env.DEV&&new URLSearchParams
 
 export default function ThreeMapView(props: Props) {
   const { id: mapId, name: mapName } = props.config
+  const stageId = props.modeData ? props.modeStageId : props.stages[props.capturedStageIndex]?.id
+  const warehouseEvent = mapId === 'flashpoint' && stageId === 'S4'
+    && (props.gameModeId === 'attack-defense' || props.gameModeId === 'winner-takes-all')
   const active = props.entryView !== null
   const host = useRef<HTMLDivElement>(null), runtime = useRef<SceneRuntime | null>(null), latest = useRef(props)
   latest.current = props
@@ -133,7 +136,7 @@ export default function ThreeMapView(props: Props) {
       }
       const overlayStart = performance.now()
       if (readyScene) {
-        ground.updateFrame(camera, viewport.height, terrain.displayRevision, terrain.exaggeration)
+        ground.updateFrame(camera, viewport.height, terrain.displayRevision, terrain.exaggeration, explorer.mode !== 'orbit')
         projection?.update(viewport, explorer.mode !== 'orbit')
         regions?.update(explorer.mode !== 'orbit')
         minimap?.draw(camera,latest.current,explorer.mode === 'orbit' ? controls.target : undefined)
@@ -164,7 +167,8 @@ export default function ThreeMapView(props: Props) {
     }
     const scheduler = new RenderScheduler(render, () => !closed && !!projection && !!latest.current.entryView && !document.hidden)
     scheduler.frameInterval = () => adaptive.frameInterval
-    const ground = new ThreeGroundLayer({ scene, toWorld: terrain.toWorld, sampleHeight: (x,z) => terrain.sampleDisplayHeight(x,z) * terrain.exaggeration, invalidate })
+    const placementHeight = terrain.placementHeight
+    const ground = new ThreeGroundLayer({ scene, toWorld: terrain.toWorld, sampleHeight: placementHeight, invalidate })
     const paths = new GroundOverlayPaths(terrain)
     let regions: ThreeRegionBoundaries | undefined
     let minimap: ExplorerMinimap | undefined
@@ -178,7 +182,7 @@ export default function ThreeMapView(props: Props) {
       invalidate()
     }, (from,to) => terrain.collision.move(from,to,terrain.exaggeration), () => terrain.metersPerMapUnit*128 - 2)
     const keyboard = new TacticalCameraKeys(camera, controls, () => viewport.height,
-      (x,z) => terrain.sampleDisplayHeight(x,z) * terrain.exaggeration,
+      placementHeight,
       () => !closed && !!projection && explorer.mode === 'orbit' && controls.enabled, invalidate)
     const focus = (lat: number, lng: number, distance?: number) => {
       if (explorer.mode !== 'orbit' && editing()) return
@@ -234,8 +238,8 @@ export default function ThreeMapView(props: Props) {
         controls.enabled = true
         ground.group.visible = true
         ground.update(latest.current,true)
-        regions = new ThreeRegionBoundaries(map,scene,paths)
-        projection = new LeafletThreeProjection(map,{camera,terrain,target:controls.target,focus,bearing,setBearing,zoom,invalidate,
+        regions = new ThreeRegionBoundaries(map,scene,paths,layer => layer instanceof Polygon)
+        projection = new LeafletThreeProjection(map,{camera,terrain,target:controls.target,zoomLimits:controls,focus,bearing,setBearing,zoom,invalidate,
           invalidateViewport:resize,isPolygon:layer=>layer instanceof Polygon},paths)
         map.getContainer().classList.add('three-projected-map')
         minimap = new ExplorerMinimap(map.getContainer(),terrain,latest.current.config,invalidate)
@@ -334,9 +338,22 @@ export default function ThreeMapView(props: Props) {
     }
     const touch = new TacticalTouch({
       canvas, camera, controls, editing, down, move, up, cancel, invalidate,
+      markerTap: event => {
+        const target=event.target
+        if (!(target instanceof Element) || !map.getContainer().contains(target) ||
+            !target.closest('.prop-marker-wrap,.cap-marker-wrap,.spawn-marker-wrap')) return null
+        // The canvas captures even this contact so a drag or twist cannot
+        // activate a base. Forward a confirmed tap to the original sub-target
+        // (including a spawn's vehicle button), never to draggable units.
+        return () => {
+          if (target.isConnected) target.dispatchEvent(new MouseEvent('click',{
+            bubbles:true,cancelable:true,view:window,detail:1,clientX:event.clientX,clientY:event.clientY,
+          }))
+        }
+      },
       enabled: () => !!projection && !closed && explorer.mode === 'orbit',
       edge: () => terrain.metersPerMapUnit * 128,
-      floor: (x,z) => terrain.sampleDisplayHeight(x,z) * terrain.exaggeration,
+      floor: placementHeight,
       begin: () => { keyboard.stop(); controls.clearPointerPivot(); startGesture() },
       end: endGesture,
     })
@@ -392,6 +409,13 @@ export default function ThreeMapView(props: Props) {
     current.invalidate()
   },[props,ready])
   useLayoutEffect(() => {
+    const current = runtime.current
+    if (!ready || !current) return
+    const eye = current.explorer.mode === 'orbit' ? undefined : current.camera.position
+    if (current.terrain.setMajorEvent(warehouseEvent, eye)) current.explorer.onFloorRestored()
+    current.invalidate()
+  }, [ready, warehouseEvent])
+  useLayoutEffect(() => {
     if (ready) runtime.current?.activate(props.entryView)
   },[props.entryView,ready])
   useEffect(() => {
@@ -434,7 +458,7 @@ export default function ThreeMapView(props: Props) {
       }}>{perfCopy||'复制 3D 性能记录'}</button> : null}
       {props.mobileLayout ? <p className="three-settings-help">{exploration==='orbit'
         ? '单指平移，双指捏合缩放、旋转调整方向、同向上下滑动调整俯仰。'
-        : '左侧摇杆移动，滑动画面转向。按住加速；飞行时按住上升或下降。'}</p>
+        : '左侧摇杆移动，滑动画面转向，可同时加速、跳跃。双击跳跃进入飞行；按住上升或下降，双击上升返回步行。'}</p>
         : exploration !== 'orbit' ? <p className="three-settings-help">查看时左键锁定视角，右键或 Esc 释放鼠标后可绘图。WASD 移动，Shift 加速。步行时空格跳跃，双击空格切换飞行。飞行时空格 / E 上升，Ctrl / Q 下降。</p> : null}
     </ThreeSettingsDock> : null}
     {exploration !== 'orbit' && <div className="map-3d-crosshair" aria-hidden="true">+</div>}

@@ -1052,6 +1052,9 @@ export default function MapView({
         {cinematicBattleCompare ? <CinematicBattleHighlights stage={cinematicBattleCompare} /> : null}
         <MapPropsLayer
           mapId={config.id}
+          gameDataPlatform={gameDataPlatform}
+          gameModeId={gameModeId}
+          presentation={presentation}
           stageId={runtimeStages[runtimeStageIndex]?.id}
           visible={layers.props}
           propVis={propVis}

@@ -126,7 +126,7 @@ test('source provenance stays explicit; application snapshot reproduces extracte
 
 test('all four default/runtime/export contexts use extracted regions and S3-based S4, preserving S4 attack positions', () => {
   const store = freshStore()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   for (const platform of platforms) assertSourceRegions(stagesForPlatform(platform).ember, false, platform === 'pc')
   for (const mode of modes) for (const platform of platforms) {
     const profile = profileOf(store, mode)
@@ -175,7 +175,7 @@ test('v41 migration updates native-stage builtins plus S4 while preserving style
   const original = clone(old)
   const baseline = normalizeModeConfigStore({ ...clone(old), version: 44 })
   const migrated = normalizeModeConfigStore(old)
-  assert.equal(migrated.version, 83)
+  assert.equal(migrated.version, 84)
   assert.equal(migrated.activeModeId, 'my-mode')
   assert.deepEqual(old, original, 'migration must not mutate caller data')
   assert.deepEqual(profileOf(migrated, 'my-mode'), profileOf(baseline, 'my-mode'))
@@ -238,7 +238,7 @@ test('loading an existing v41 store persists the current version once and retain
   writes = 0
   const migrated = loadModeConfigStore()
   assert.equal(writes, 1)
-  assert.equal(JSON.parse(storage.get(MODE_CONFIG_STORAGE_KEY)).version, 83)
+  assert.equal(JSON.parse(storage.get(MODE_CONFIG_STORAGE_KEY)).version, 84)
   assertSourceRegions(buildRuntimeModeData(profileOf(migrated, 'winner-takes-all'), 'pc', 'ember').map.stages, true)
   assert.deepEqual(loadModeConfigStore(), migrated)
   assert.equal(writes, 1)

@@ -91,6 +91,42 @@ async function main(){
   const terrain={exaggeration:1,displayRevision:0,metersPerMapUnit:4.6875,toWorld:(lat,lng)=>new THREE.Vector3((lng-128)*4.6875,0,(-lat-128)*4.6875),toLatLng:p=>[-p.z/4.6875-128,p.x/4.6875+128],raycastSurface:ray=>ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3())}
   const camera=new THREE.PerspectiveCamera(43,1.6,1,8000),target=new THREE.Vector3()
   camera.position.set(300,500,600);camera.lookAt(target);camera.updateMatrixWorld()
+  await test('walking labels and tooltips share line of sight, respect tunnel holes and reset when returning to tactics',()=>{
+    const map=new MapStub(), cam=new THREE.PerspectiveCamera(60,1.6,.08,800)
+    cam.position.set(0,1.7,16);cam.lookAt(target)
+    let wall=true,ridge=false,opening=false,checks=0
+    const surface={...terrain,sampleDisplayHeight:(x,z)=>ridge && z>=7 && z<=9 ? 4 : 0,
+      isTerrainOpening:()=>opening,collision:{occludes(){checks++;return wall}}}
+    const icon=new ElementStub(),popup=new ElementStub(),shadow=new ElementStub()
+    const marker={options:{},getLatLng:()=>new LatLng(-128,128),getElement:()=>icon,update(){},_shadow:shadow}
+    const tooltip={...marker,_source:marker,getElement:()=>popup,_shadow:null}
+    map.layers=[marker,tooltip]
+    const projection=new LeafletThreeProjection(map,{camera:cam,terrain:surface,target,focus(){},bearing:()=>0,setBearing(){},zoom(){},invalidate(){},invalidateViewport(){}})
+    const hidden=expected=>[icon,popup,shadow].forEach(el=>assert.equal(el.classList.contains('three-occluded'),expected))
+    projection.update(undefined,true);hidden(true);assert.equal(checks,1)
+    cam.rotateY(.03);projection.update(undefined,true);hidden(true);assert.equal(checks,1)
+    wall=false;surface.displayRevision++;projection.update(undefined,true);hidden(false)
+    ridge=true;surface.displayRevision++;projection.update(undefined,true);hidden(true)
+    opening=true;surface.displayRevision++;projection.update(undefined,true);hidden(false)
+    cam.position.z=720;projection.update(undefined,true);hidden(true)
+    projection.update(undefined,false);hidden(false)
+    projection.update(undefined,true);hidden(true)
+    projection.dispose();hidden(false)
+  })
+  await test('first person replaces route SVGs with open depth-tested strokes and releases the class on exit',()=>{
+    const map=new MapStub(),scene=new THREE.Scene(),el=new ElementStub()
+    const route=[new LatLng(-128,128),new LatLng(-127,129),new LatLng(-126,129)]
+    const layer={getLatLngs:()=>route,getElement:()=>el,options:{className:'route',color:'#00ff00'}}
+    map.layers=[layer]
+    const regions=new ThreeRegionBoundaries(map,scene,new GroundOverlayPaths(terrain))
+    regions.update(true)
+    const line=regions.group.getObjectByName('route')
+    assert(el.classList.contains('three-depth-stroke'));assert(line.material.depthTest)
+    const end=line.geometry.getAttribute('instanceEnd')
+    assert.equal(end.getX(end.count-1),terrain.toWorld(-126,129).x)
+    assert.equal(end.getZ(end.count-1),terrain.toWorld(-126,129).z)
+    regions.dispose();assert(!el.classList.contains('three-depth-stroke'))
+  })
   await test('mouse and touch toggle only the inset; hidden maps stop drawing and stay folded through a 2D round trip',()=>{
     let control, frames=0, invalidations=0
     const tiles=[], props={layers:{points:false},stages:[],capturedStageIndex:0}
@@ -197,6 +233,58 @@ async function main(){
     assert.equal(map.latLngToLayerPoint,nativeProject);assert.equal(map.getZoom,nativeZoom);assert.equal(map.setBearing,nativeBearing)
     assert.equal(map._rotate,true);assert(map.dragging.enabled());assert.equal(map.keyboard.enabled(),false)
     assert.equal(map.pane.style.transform,'translate3d(10px,20px,0px)')
+  })
+
+  await test('3D +/- use camera limits on first mobile entry, after pinching and after a 2D round trip',async()=>{
+    // Leaflet 1.9 reads _zoom directly, not the projected getZoom().
+    document.documentElement=new ElementStub();document.createElement=()=>new ElementStub()
+    window.devicePixelRatio=2
+    const {Control}=require('leaflet')
+    delete document.documentElement;delete document.createElement;delete window.devicePixelRatio
+    const {OrbitControls}=await import('three/addons/controls/OrbitControls.js')
+    const {alignOrbitToFlatView,readFlatView}=await import('../src/three/TacticalViewport.ts')
+    const map=new MapStub(),cam=new THREE.PerspectiveCamera(43,2,1,8000),controls=new OrbitControls(cam)
+    const control=map.zoomControl=new Control.Zoom()
+    const button=()=>Object.assign(new ElementStub(),{setAttribute(k,v){this[k]=v},blur(){}})
+    const plus=control._zoomInButton=button(),minus=control._zoomOutButton=button()
+    control._map=map
+    control.getContainer=()=>({querySelector:selector=>selector==='.leaflet-control-zoom-in'?plus:minus})
+    map.getMinZoom=()=>1.5;map.getMaxZoom=()=>6
+    map.options.zoomDelta=.5;map.size=new Point(800,400)
+    const refresh=()=>control._updateDisabled()
+    map.on('zoomend',refresh)
+    const tap=(link,shiftKey=false)=>{
+      const event=Object.assign(new Event('click',{bubbles:true,cancelable:true}),{shiftKey,detail:1})
+      if(link.dispatchEvent(event)) (link===minus?control._zoomOut:control._zoomIn).call(control,event)
+    }
+    for(const level of [map.getMinZoom(),map.getMaxZoom()]){
+      map._zoom=map.zoom=level;refresh()
+      const first=level===map.getMinZoom()?minus:plus
+      assert.equal(first['aria-disabled'],'true')
+      controls.minDistance=15;controls.maxDistance=2600
+      alignOrbitToFlatView(readFlatView(map),cam,controls,terrain,400)
+      const start=controls.getDistance()
+      const adapter=new LeafletThreeProjection(map,{camera:cam,terrain,target:controls.target,zoomLimits:controls,
+        focus(){},bearing:()=>0,setBearing(){},invalidate(){},invalidateViewport(){},
+        zoom:factor=>{cam.position.sub(controls.target).multiplyScalar(factor).add(controls.target);controls.update()}})
+      const expected=level===map.getMinZoom()?Math.SQRT2:Math.SQRT1_2
+      tap(first)
+      assert(Math.abs(controls.getDistance()-start*expected)<1e-6,'first click must move the camera by one mobile step')
+      assert.equal(map._zoom,level)
+      adapter.update();map.fire('zoomend')
+      assert.equal(first['aria-disabled'],'false')
+      cam.position.sub(controls.target).setLength(controls.maxDistance).add(controls.target)
+      controls.update();adapter.update()
+      assert(minus.classList.contains('leaflet-disabled'))
+      tap(plus,true);adapter.update()
+      assert(Math.abs(controls.getDistance()-controls.maxDistance*2**-1.5)<1e-6)
+      assert.equal(minus['aria-disabled'],'false')
+      adapter.dispose()
+      assert.equal(first['aria-disabled'],'true')
+      map.zoom=level;tap(first);assert.equal(map.zoom,level)
+      const other=first===plus?minus:plus
+      tap(other);assert.notEqual(map.zoom,level)
+    }
   })
 
   await test('each flat view enters orbit at its current ground position, CSS pixel scale and heading',async()=>{
@@ -341,6 +429,55 @@ async function main(){
     const exaggerated=new THREE.Vector3(-50,20,0).project(camera)
     assert.equal(result[0].length,2);assert(Math.abs(result[0][0].y-(1-exaggerated.y)*625/2)<1e-6)
     projection.dispose()
+  })
+  await test('zipline markers and single open strokes share absolute elevations and depth, even over high terrain',()=>{
+    const map=new MapStub(),scene=new THREE.Scene()
+    const camera=new THREE.PerspectiveCamera(43,1.6,1,8000),target=new THREE.Vector3()
+    camera.position.set(200,300,400);camera.lookAt(target);camera.updateMatrixWorld()
+    const surface={...terrain,metersPerMapUnit:1,exaggeration:1.5,
+      toWorld:(lat,lng)=>new THREE.Vector3(lng,lat===0?90:10,-lat)}
+    const anchors=[{lat:0,lng:0,alt:0},{lat:0,lng:0,alt:-32}]
+    const line={options:{className:'map-zipline-connection',dashArray:'4 4'},getLatLngs:()=>anchors,_projectLatlngs(){},_path:{}}
+    map.layers=[line]
+    const paths=new GroundOverlayPaths(surface)
+    const projection=new LeafletThreeProjection(map,{camera,terrain:surface,target,focus(){},bearing:()=>0,setBearing(){},zoom(){},invalidate(){},invalidateViewport(){}},paths)
+    const result=[]
+    line._projectLatlngs(anchors,result,{extend(){}})
+    assert.equal(result[0].length,2)
+    assert.deepEqual(result[0],anchors.map(p=>map.latLngToContainerPoint(p)))
+    assert.deepEqual(result[0][1],map.latLngToContainerPoint([0,0,-32]))
+    assert.notEqual(result[0][0].y,result[0][1].y)
+    const midpoint={lat:0,lng:0,ziplineAnchors:[{lat:-5,lng:0},{lat:5,lng:0,alt:-20}]}
+    assert.deepEqual(map.latLngToContainerPoint(midpoint),map.latLngToContainerPoint([0,0,-10/1.5]))
+    const regions=new ThreeRegionBoundaries(map,scene,paths)
+    regions.update(true)
+    const stroke=regions.group.getObjectByName('map-zipline-connection')
+    assert(stroke.material.depthTest && stroke.material.dashed)
+    assert.equal(stroke.geometry.getAttribute('instanceStart').count,1)
+    assert.equal(stroke.geometry.getAttribute('instanceStart').getY(0),0)
+    assert.equal(stroke.geometry.getAttribute('instanceEnd').getY(0),-48)
+    const start=paths.zipline(anchors)
+    surface.displayRevision++
+    assert.equal(paths.zipline(anchors),start)
+    anchors[1].alt=18
+    regions.update(true)
+    assert.equal(regions.group.getObjectByName('map-zipline-connection').geometry.getAttribute('instanceEnd').getY(0),27)
+    regions.dispose();projection.dispose()
+  })
+  await test('zero-width defence triangles remain filled but transparent hit areas are not rendered',()=>{
+    const map=new MapStub(),scene=new THREE.Scene()
+    const ring=[[new LatLng(-128,128),new LatLng(-127,129),new LatLng(-127,128)]]
+    const tri={options:{fill:true,fillOpacity:1,fillColor:'#ff1100',weight:0},getLatLngs:()=>ring}
+    map.layers=[tri,{options:{weight:24,opacity:0},getLatLngs:()=>ring[0]}]
+    const regions=new ThreeRegionBoundaries(map,scene,new GroundOverlayPaths(terrain),layer=>layer===tri)
+    regions.update(true)
+    assert.equal(regions.group.children.length,1)
+    const face=regions.group.children[0]
+    assert(face.material.depthTest);assert(face.geometry.index.count>=3)
+    assert.equal(face.material.color.getHexString(),'ff1100')
+    tri.options.fillOpacity=0;regions.update(true)
+    assert.equal(regions.group.children.length,0)
+    regions.dispose()
   })
   await test('first-person regions keep pixel-width colored strokes, dark outlines, terrain depth and cached geometry',()=>{
     const map=new MapStub(),scene=new THREE.Scene()

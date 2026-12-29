@@ -168,9 +168,11 @@ export class ExplorerMinimap {
     ctx.fillStyle = WHITE; ctx.fillText('N',0,-HALF+10)
     const metres = [500,250,200,100,50].find(m=>m*px<=45) ?? 50
     const w = metres*px
-    ctx.fillStyle = 'rgba(14,17,18,.85)'; ctx.fillRect(-w/2-4,HALF-26,w+8,18)
-    ctx.fillStyle = WHITE; ctx.font = '600 10px "Segoe UI",sans-serif'; ctx.fillText(metres+' m',0,HALF-20)
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.font = '600 10px "Segoe UI",sans-serif'
+    ctx.strokeText(metres+' m',0,HALF-20)
+    ctx.fillStyle = WHITE; ctx.fillText(metres+' m',0,HALF-20)
     ctx.beginPath(); ctx.moveTo(-w/2,HALF-15); ctx.lineTo(-w/2,HALF-11); ctx.lineTo(w/2,HALF-11); ctx.lineTo(w/2,HALF-15)
+    ctx.stroke()
     ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke()
   }
 

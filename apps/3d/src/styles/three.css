@@ -60,14 +60,6 @@
 }
 .mode-3d .explorer-minimap-toggle:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
 .mode-3d .explorer-minimap-toggle:active { background:var(--bg-2); color:var(--green); }
-/* On touch screens keep a 44px target without hiding north on a 94px inset. */
-.mobile-layout .mode-3d .explorer-minimap-toggle { width:32px; height:32px; font-size:16px; }
-.mobile-layout .mode-3d .explorer-minimap-control:not(.collapsed) .explorer-minimap-toggle::after {
-  content:""; position:absolute; inset:-7px;
-}
-.mobile-layout .mode-3d .explorer-minimap-control.collapsed .explorer-minimap-toggle {
-  width:44px; height:44px;
-}
 .app.left-panel-closed:has(.mode-3d .three-projected-map) > .main > .collapse-float.left {
   left:calc(var(--safe-left,0px) + 10px);
 }
@@ -101,6 +93,73 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .mode-3d .map-wrap .three-projected-map .leaflet-top.leaflet-left { transition:none; }
+}
+/* One fixed row: the sidebar, compass and inset handles keep their coordinates
+   even when the contents below them expand. Visual 34px, touch target 44px. */
+.app.mobile-layout:has(> .main > .mode-3d) {
+  --rail-key:34px;
+  --rail-step:calc(var(--rail-key) + 10px);
+  --rail-edge:10px;
+  --rail-top:calc(max(var(--three-toolbar-offset),var(--safe-top)) + var(--rail-edge));
+}
+.app.mobile-layout:has(> .main > .mode-3d) > .main > .collapse-float {
+  top:var(--rail-top); width:var(--rail-key); height:var(--rail-key);
+}
+.app.mobile-layout .mode-3d .map-wrap .three-projected-map .leaflet-top.leaflet-left {
+  top:var(--rail-top); flex-direction:row; align-items:flex-start; padding:0; gap:10px;
+  left:calc(var(--safe-left) + var(--left-panel-w) + var(--rail-edge));
+}
+.app.mobile-layout.left-panel-closed .mode-3d .map-wrap .three-projected-map .leaflet-top.leaflet-left {
+  left:calc(var(--safe-left) + var(--rail-edge) + var(--rail-step));
+}
+.mobile-layout .mode-3d .three-projected-map .leaflet-top.leaflet-left .leaflet-control-zoom {
+  position:static; order:2; margin:0; border:0; background:none; box-shadow:none;
+}
+.mobile-layout .mode-3d .three-projected-map:not(.three-exploring) .leaflet-control-zoom { display:flex; gap:10px; }
+.app.mobile-layout .mode-3d .three-projected-map .map-rotation-control,
+.mobile-layout .mode-3d .flat-map-engine .leaflet-control.explorer-minimap-control {
+  position:relative; width:var(--rail-key); height:var(--rail-key);
+  padding:0; margin:0; zoom:1; pointer-events:none;
+}
+.app.mobile-layout .mode-3d .three-projected-map .map-rotation-control {
+  order:-1; --compass-button-size:var(--rail-key); --compass-size:clamp(60px,17dvh,74px);
+  grid-template-columns:var(--rail-key) var(--compass-size) var(--rail-key);
+  grid-template-rows:var(--rail-key) auto; row-gap:10px;
+}
+.mobile-layout .mode-3d .map-rotation-control:not(.collapsed) > :not(.map-rotation-collapse) { grid-row:2; }
+.mobile-layout .mode-3d .map-rotation-control :is(button,.map-bearing-input) { pointer-events:auto; }
+.mobile-layout .mode-3d .map-rotation-control .map-rotation-collapse { grid-area:1/1; }
+/* Distinguish the compass from the adjacent sidebar chevron. */
+.mobile-layout .mode-3d .map-rotation-collapse > svg { display:none; }
+.mobile-layout .mode-3d .map-rotation-collapse::before { content:"\f14e"; font:var(--fa-font-solid); font-size:16px; }
+.mobile-layout .mode-3d .three-projected-map :is(.map-rotation-control .map-rotation-collapse,.explorer-minimap-toggle,.leaflet-control-zoom a) {
+  position:relative; display:grid; place-items:center;
+  width:var(--rail-key); height:var(--rail-key); line-height:1;
+  background:rgba(14,17,18,.9); color:var(--tx-2); border:1px solid var(--line-2); border-radius:2px;
+}
+.mobile-layout .mode-3d .three-projected-map :is(.map-rotation-collapse,.explorer-minimap-toggle)[aria-expanded=true] {
+  color:var(--green);
+}
+.app.mobile-layout:has(.mode-3d) .collapse-float::after,
+.mobile-layout .mode-3d .three-projected-map :is(.map-rotation-collapse,.explorer-minimap-toggle,.leaflet-control-zoom a)::after {
+  content:""; position:absolute; inset:-5px;
+}
+.app.mobile-layout .mode-3d .explorer-minimap {
+  position:absolute; top:var(--rail-step); left:calc(-1 * var(--rail-step));
+  width:clamp(90px,25dvh,132px);
+}
+.app.mobile-layout .mode-3d .leaflet-left:has(.map-rotation-control:not(.collapsed)) .explorer-minimap {
+  left:calc(var(--rail-key) + clamp(60px,17dvh,74px) + 8px);
+}
+@media (max-height:390px) {
+  /* Move the expanded dial out of the walking stick's lane in landscape. */
+  .mobile-layout .mode-3d .three-exploring .map-rotation-control:not(.collapsed) .map-bearing-column {
+    grid-template-rows:var(--compass-size) var(--rail-key);
+  }
+  .mobile-layout .mode-3d .three-exploring .map-rotation-control:not(.collapsed) .map-bearing-reset {
+    position:absolute; right:calc(100% + 4px); bottom:0;
+  }
+  .mobile-layout .mode-3d .three-exploring .map-rotation-step { align-self:start; margin-top:12px; }
 }
 .mode-3d .skill-action-hint { top:calc(var(--three-toolbar-offset,0px) + 12px); }
 .mode-3d .point-detail {
@@ -158,11 +217,20 @@
 .mode-3d .flat-map-engine .demo-map-capture,
 .mode-3d .flat-map-engine .demo-map-frontline,
 .mode-3d .flat-map-engine .demo-map-activity { pointer-events:none !important; }
+.mode-3d .flat-map-engine .leaflet-control.map-metric-scale { pointer-events:none; }
+.mode-3d .three-exploring .three-occluded { display:none !important; }
+.mode-3d .three-projected-map :is(.prop-marker-wrap,.spawn-marker-wrap,.cap-marker-wrap) { touch-action:none; }
+/* Let the second thumb turn the camera through map labels. The pad unmounts
+   when editing; Leaflet control buttons live outside its projected panes. */
+.mobile-layout .mode-3d:has(.explore-touch) .three-exploring .leaflet-pane,
+.mobile-layout .mode-3d:has(.explore-touch) .three-exploring .leaflet-pane * { pointer-events:none !important; }
 /* First-person region strokes use real depth-tested ground geometry. The
    screen-space copies would otherwise show through hills and buildings. */
+.mode-3d .three-exploring .three-depth-stroke,
 .mode-3d .three-exploring .demo-map-activity,
 .mode-3d .three-exploring .demo-map-capture,
 .mode-3d .three-exploring .demo-map-frontline,
+.mode-3d .three-exploring .map-zipline-connection,
 .mode-3d .three-exploring .field-support-damage-range { visibility:hidden !important; }
 .mode-3d .flat-map-engine .leaflet-container:not(.three-projected-map) .leaflet-pane { visibility:hidden; }
 .three-map-view { z-index:auto; }
@@ -245,7 +313,8 @@ body:has(.app.mobile-layout > .main > .mode-3d .explore-touch) > .wg-notes-dock 
 .explore-look { inset:0; }
 .explore-stick {
   width:clamp(88px,25dvh,128px); aspect-ratio:1; display:grid; place-items:center;
-  bottom:var(--thumb-bottom); left:calc(var(--safe-left,0px) + var(--thumb-edge) + var(--scene-left,0px));
+  bottom:calc(var(--safe-bottom,0px) + clamp(32px,12dvh,94px));
+  left:calc(var(--safe-left,0px) + var(--scene-left,0px) + clamp(36px,7.5vw,96px));
   border-radius:50%; background:#10181cb8; border:1px solid var(--tx-3);
 }
 .explore-stick > i { position:absolute; top:4%; color:var(--tx-1); font-size:13px; }
@@ -265,6 +334,7 @@ body:has(.app.mobile-layout > .main > .mode-3d .explore-touch) > .wg-notes-dock 
   background:#10181ce8; color:var(--tx-0); touch-action:none; -webkit-tap-highlight-color:transparent;
 }
 .explore-actions button { width:var(--explore-key-width); min-height:var(--explore-key-height); flex-direction:column; }
+.explore-touch button > i,.explore-stick > i { pointer-events:none; }
 .explore-touch button:active,.explore-touch button:focus-visible {
   outline:1px solid var(--gold); outline-offset:-1px; color:var(--gold);
 }

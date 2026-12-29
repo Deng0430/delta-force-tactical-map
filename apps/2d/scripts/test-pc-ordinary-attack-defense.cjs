@@ -6,6 +6,7 @@ const { createConfigLoader } = require('./lib/load-config-module.cjs')
 const load = createConfigLoader()
 const snapshot = load('src/config/pcOrdinaryAttackDefenseData.json')
 const { withPcOrdinaryAttackDefense, pcOrdinaryAttackDefenseDefaults } = load('src/config/pcOrdinaryAttackDefense.ts')
+const { withFlashpointStageFour } = load('src/config/flashpointStageFour.ts')
 const api = load('src/utils/modeConfigStorage.ts')
 const platformApi = load('src/config/gameDataPlatform.ts')
 const { evaluateVehicleRefreshRule, isVehicleRefreshRuleInStage } = load('src/utils/vehicleRefreshRuntime.ts')
@@ -28,7 +29,8 @@ const map = (store, id, platform = 'pc', mode = 'attack-defense') => profile(sto
 const emberWebsiteProps = snapshot.maps.ember.previousMap.props
   .filter((prop) => [0, 1, 2, 3, 7, 8, 9].some((n) => prop.uid === `sync_ember_prop-${n}`))
   .map((prop) => ({ ...prop, verification: 'draft' }))
-const expectedConfig = (id, source) => id === 'ember' ? { ...source.map, props: [...source.map.props, ...emberWebsiteProps] } : source.map
+const expectedConfig = (id, source) => id === 'ember' ? { ...source.map, props: [...source.map.props, ...emberWebsiteProps] }
+  : id === 'flashpoint' ? withFlashpointStageFour(source.map) : source.map
 const expectedOfficial = (id, source) => id === 'ember' ? { ...source.official, props: [...source.official.props,
   ...emberWebsiteProps.map(({ name, icon, lat, lng }) => ({ name, icon, lat, lng, stage: '' }))] } : source.official
 function legacy() {
@@ -41,14 +43,19 @@ function legacy() {
 
 test('fresh defaults and all PC ordinary data entry points use only MapIDs 75/33/302/107', () => {
   const store = api.loadModeConfigStore()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   assert.deepEqual(Object.values(snapshot.maps).map((x) => x.source.mapId), [75, 33, 302, 107])
   for (const [id, data] of Object.entries(snapshot.maps)) {
     const target = map(store, id)
     assert.deepEqual(stable(target), stable(expectedConfig(id, data)))
     const runtime = api.buildRuntimeModeData(profile(store), 'pc', id)
     assert.deepEqual(runtime.issues, [])
-    assert.deepEqual(runtime.map, expectedOfficial(id, data))
+    // The unmodified PC source has three phases. S4 is a separate post-event view of S3.
+    if (id === 'flashpoint') {
+      const { S4, ...deploy } = runtime.map.deploy
+      assert.ok(S4)
+      assert.deepEqual({ ...runtime.map, stages: runtime.map.stages.filter(s => s.id !== 'S4'), deploy }, data.official)
+    } else assert.deepEqual(runtime.map, expectedOfficial(id, data))
     assert.deepEqual(platformApi.stagesForPlatform('pc')[id], data.official.stages)
     assert.deepEqual(platformApi.propsForPlatform('pc')[id], expectedOfficial(id, data).props)
     assert.deepEqual(platformApi.deployForPlatform('pc')[id], data.official.deploy)
@@ -58,7 +65,8 @@ test('fresh defaults and all PC ordinary data entry points use only MapIDs 75/33
       assert.equal(vehicle.cd, vehicle.clientSpawner.templateVehicleCd)
       if (vehicle.clientSpawner.positionStatus === 'pc-level-verified') {
         assert.ok(vehicle.deployPositions.length)
-        for (const position of vehicle.deployPositions) assert.ok(data.evidence.deployments.some((d) => d.spawnUid === spawn.uid
+        const sourceUid = id === 'flashpoint' && spawn.stageId === 'S4' ? spawn.uid.replace(/^flashpoint_S4:/, '') : spawn.uid
+        for (const position of vehicle.deployPositions) assert.ok(data.evidence.deployments.some((d) => d.spawnUid === sourceUid
           && d.vehicleId === vehicle.clientSpawner.vehicleId && JSON.stringify(d.position) === JSON.stringify(position)))
       } else assert.equal(vehicle.deployPositions, undefined)
       assert.equal(vehicle.deployCountKnown, false) // Single-use limits are disabled in all these PC ordinary rows.

@@ -42,7 +42,7 @@ function assertStageCopy(store, mode, platform) {
 
 test('all four builtin maps copy S3 into S4 except the two original attack spawn identities and positions', () => {
   const store = loadModeConfigStore()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   for (const mode of modes) for (const platform of platforms) {
     assertStageCopy(store, mode, platform)
     const original = load(`src/config/${mode === 'attack-defense'
@@ -83,7 +83,7 @@ test('v42 saved maps copy the current S3, retain S4 C2 UID/attack positions and 
   const original = structuredClone(old)
   const baseline = normalizeModeConfigStore({ ...structuredClone(old), version: 44 })
   const migrated = normalizeModeConfigStore(old)
-  assert.equal(migrated.version, 83)
+  assert.equal(migrated.version, 84)
   assert.equal(migrated.activeModeId, 'my-mode')
   assert.deepEqual(old, original)
   assert.deepEqual(profile(migrated, 'my-mode'), profile(baseline, 'my-mode'))
@@ -126,7 +126,7 @@ test('v43 correction removes the erroneous S4 C1 marker and capture area in all 
     map.zones.push({ ...structuredClone(area), uid: 'incorrect-S4-C1-area', stageId: 'S4', objectiveUid: 'incorrect-S4-C1' })
   }
   const corrected = normalizeModeConfigStore(old)
-  assert.equal(corrected.version, 83)
+  assert.equal(corrected.version, 84)
   for (const mode of modes) for (const platform of platforms) {
     const map = mapOf(corrected, mode, platform)
     assertStageCopy(corrected, mode, platform)

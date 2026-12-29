@@ -18,6 +18,33 @@ async function main() {
   const faces = new Uint16Array([0,1,2,0,2,3])
   const eye = (x, y, z) => new THREE.Vector3(x, y, z)
 
+  test('label sight lines stop at the first real wall, not a doorway, a hidden phase or a wall beyond the label', () => {
+    const c = new StaticSceneCollider()
+    c.add('left',wall(-5,-.6),faces,identity(),'standard')
+    c.add('right',wall(.6,5),faces,identity(),'standard')
+    c.add('debris',wall(-.6,.6),faces,identity(),'event')
+    const blocked = (x, end = -20) => c.occludes(eye(x,1.7,20),eye(x,1.7,end))
+    assert(!blocked(0)); assert(blocked(-1)); assert(blocked(1))
+    assert(!blocked(1,5)); assert(!blocked(1,0))
+    assert.equal(c.stats.builtTrees,0)
+    c.move(eye(1,1.7,1),eye(1,1.7,-1))
+    assert.ok(c.stats.builtTrees > 0); assert(blocked(1))
+    c.setPhase('event')
+    assert(blocked(0)); assert(!blocked(1))
+    c.setPhase('standard')
+    assert(!blocked(0)); assert(blocked(1))
+    c.dispose()
+  })
+  test('mirrored and exaggerated objects occlude in display coordinates', () => {
+    const c = new StaticSceneCollider()
+    const matrix = new THREE.Matrix4().makeScale(-2,1.5,.5).setPosition(4,0,2)
+    c.add('wall',wall(0,1),faces,new Float32Array(matrix.elements))
+    const eyePoint = eye(3,8,-10), label = eye(3,8,10)
+    assert(!c.occludes(eyePoint,label))
+    assert(c.occludes(eyePoint,label,2))
+    assert(!c.occludes(eye(5,8,-10),eye(5,8,10),2))
+  })
+
   test('capsules cannot pass a thin wall from either direction, including fast flight', () => {
     const c = new StaticSceneCollider(); c.add('wall', wall(-5,5), faces, identity())
     assert(c.move(eye(0,1.7,10),eye(0,1.7,-10)).z >= .279)

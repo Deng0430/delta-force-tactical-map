@@ -1,7 +1,7 @@
 {
   "name": "map-tools",
   "private": true,
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "description": "三角洲行动全面战场战术地图编辑与推演工具（含堑壕战 3D 视图）",
   "type": "module",
   "scripts": {
@@ -20,7 +20,7 @@
     "build:win": "npm --prefix ../2d run build:win:unified",
     "android:sync": "node ../../scripts/build-android.cjs --sync",
     "android:open": "npm --prefix ../2d run android:open",
-    "test": "node scripts/test-unified-app.cjs && node scripts/test-frontend-foundation.cjs && node scripts/test-trench-scene-serving.cjs && node scripts/test-three-scene.cjs && node scripts/test-three-tactical.cjs && node scripts/test-tactical-camera-keys.cjs && node scripts/test-shared-three-ui.cjs && node scripts/test-trench-collision.cjs && node scripts/test-trench-passages.cjs && node scripts/test-trench-fast-start.cjs && node scripts/test-trench-original.cjs && node scripts/test-source-streaming.cjs && node scripts/test-source-lod-budget.cjs && node scripts/test-source-safety.cjs && node scripts/test-trench-restoration.cjs && node scripts/test-texture-tiers.cjs && node scripts/test-trench-continuity.cjs && node ../../scripts/run-python.cjs 3d test_streaming_terrain_images.py",
+    "test": "node scripts/test-unified-app.cjs && node scripts/test-frontend-foundation.cjs && node scripts/test-trench-scene-serving.cjs && node scripts/test-three-scene.cjs && node scripts/test-three-tactical.cjs && node scripts/test-tactical-camera-keys.cjs && node scripts/test-shared-three-ui.cjs && node scripts/test-trench-collision.cjs && node scripts/test-trench-passages.cjs && node scripts/test-colosseum-passages.mjs && node scripts/test-trench-fast-start.cjs && node scripts/test-trench-original.cjs && node scripts/test-source-streaming.cjs && node scripts/test-source-lod-budget.cjs && node scripts/test-source-safety.cjs && node scripts/test-trench-restoration.cjs && node scripts/test-texture-tiers.cjs && node scripts/test-trench-continuity.cjs && node ../../scripts/run-python.cjs 3d test_streaming_terrain_images.py",
     "sync:2d": "node scripts/sync-2d-base.cjs"
   },
   "devDependencies": {

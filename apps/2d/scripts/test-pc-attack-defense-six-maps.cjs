@@ -23,7 +23,7 @@ function previousStore() {
 test('PC attack/defense factory, editor reset, runtime and single-map export stay on the same six-map baseline', () => {
   const store = fresh(), pc = profile(store)
   for (const [id, stages, zones, points, spawns, props, deployed, refresh] of [
-    ['ascent', 5, 22, 7, 17, 73, 20, 5], ['flashpoint', 3, 14, 5, 11, 48, 13, 0],
+    ['ascent', 5, 22, 7, 17, 73, 20, 5], ['flashpoint', 4, 19, 7, 15, 48, 17, 0],
     ['skyport', 4, 17, 7, 19, 76, 14, 3], ['ember', 4, 18, 6, 18, 27, 3, 3],
     ['trench', 5, 22, 7, 16, 32, 6, 6], ['stormeye', 5, 22, 7, 26, 52, 35, 8],
   ]) {
@@ -87,7 +87,7 @@ test('v73 patches pristine v72 only in PC ordinary Ember and Skyport, then runs 
   const next = api.normalizeModeConfigStore(old)
   const unchanged = api.normalizeModeConfigStore({ ...old, version: 73 })
   const stock = api.normalizeModeConfigStore(fresh())
-  assert.equal(next.version, 83)
+  assert.equal(next.version, 84)
   assert.deepEqual(json(old), before)
   assert.deepEqual(json(profile(next, 'winner-takes-all')), json(profile(unchanged, 'winner-takes-all')))
   assert.deepEqual(json(profile(next, 'custom-data')), json(profile(unchanged, 'custom-data')))

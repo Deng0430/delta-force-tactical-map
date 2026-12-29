@@ -36,7 +36,7 @@ function sortedMap(map) {
 
 test('fresh PC Ember commander loads frozen MapID602 geometry, 18 bases, 27 props and three independent refresh positions', () => {
   const store = api.loadModeConfigStore()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   assert.equal(data.source.mapId, 602)
   assert.equal(data.source.mode, 'winner-takes-all')
   assert.equal(data.source.installedPaksVerified, 255)
@@ -103,7 +103,7 @@ test('v69/v70 restore only seven omitted official ammo markers; preserve edits, 
     const before = structuredClone(old)
     const next = api.normalizeModeConfigStore(old)
     assert.deepEqual(old, before)
-    assert.equal(next.version, 83)
+    assert.equal(next.version, 84)
     assert.equal(ember(next).props.filter((prop) => prop.icon === 'q_gddyx').length, 13)
     assert.deepEqual(stable({ ...ember(next), props: ember(next).props.filter((prop) => !retained.has(prop.uid)) }), stable(ember(before)))
     assert.deepEqual(ember(next).props.filter((prop) => retained.has(prop.uid)), data.map.props.filter((prop) => retained.has(prop.uid)))

@@ -39,7 +39,7 @@ test('reviewed PC winner menus keep exact repeatable slots through export/import
   const store = loadModeConfigStore()
   const cases = [
     ['brokentrack', 18, ['S1/attack/atvqdxc', 'S1/attack/atvqdxc']],
-    ['flashpoint', 13, ['S1', 'S2', 'S3'].flatMap(s => [s + '/attack/atvqdxc', s + '/defense/atvqdxc'])],
+    ['flashpoint', 17, ['S1', 'S2', 'S3', 'S4'].flatMap(s => [s + '/attack/atvqdxc', s + '/defense/atvqdxc'])],
     ['stormeye', 29, ['S1/attack/f45azdj', 'S1/attack/mtt', 'S2/attack/mtt', 'S2/defense/mtt',
       'S3/attack/mtt', 'S3/defense/mtt', 'S4/attack/mtt', 'S4/defense/mtt', 'S4/defense/mtt',
       'S5/attack/mtt', 'S5/defense/mtt']],
@@ -72,14 +72,14 @@ test('reviewed PC winner menus keep exact repeatable slots through export/import
 
 test('fresh commander deployments use the verified source limits for each supported map', () => {
   const store = loadModeConfigStore()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   assert.deepEqual([helicopter(store).num, helicopter(store).deployCount, helicopter(store).cd], [1, 2, 100])
   for (const p of store.profiles) for (const [platform, maps] of Object.entries(p.platformMaps)) {
     for (const [mapId, map] of Object.entries(maps)) for (const spawn of map.spawns) for (const v of spawn.deployVehicles) {
       const file = mapId === 'ascent' ? 'ascentPcWinnerDeployData.json'
         : mapId === 'flashpoint' ? 'flashpointPcWinnerData.json' : undefined
       const source = p.id === 'winner-takes-all' && platform === 'pc' && file
-        ? load(`src/config/${file}`).deployments.find((entry) => entry.spawnUid === spawn.uid && entry.vehicle.icon === v.icon) : undefined
+        ? load(`src/config/${file}`).deployments.find((entry) => entry.spawnUid === spawn.uid.replace(/^flashpoint_S4:/, '') && entry.vehicle.icon === v.icon) : undefined
       const trench = p.id === 'winner-takes-all' && platform === 'pc' && mapId === 'trench'
         ? load('src/config/trenchPcCommanderData.json').maps.trench.map.spawns.find((s) => s.uid === spawn.uid)?.deployVehicles.find((entry) => entry.icon === v.icon) : undefined
       // The Android S1 helicopter's Camp slot has a separate Standard quota.

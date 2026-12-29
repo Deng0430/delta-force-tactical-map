@@ -6,7 +6,7 @@ import { TrenchCloseups } from './TrenchCloseups'
 import type { CloseupBudget } from './TrenchCloseups'
 import { applySurfaceDetail } from './SurfaceDetail'
 import { TrenchInstanceCuller } from './TrenchInstanceCuller'
-import { StaticSceneCollider } from './StaticSceneCollider'
+import { StaticSceneCollider, type ScenePhase } from './StaticSceneCollider'
 import { TrenchOriginalAssets } from './TrenchOriginalAssets'
 import type { OriginalManifest } from './TrenchOriginalAssets'
 import { loadSourceImage, releaseTexture } from './SourceTextureResidency'
@@ -31,8 +31,68 @@ interface MeshGeometry {
   positions: BufferRange; normals: BufferRange; indices: BufferRange
   uvs?: BufferRange; tiles?: BufferRange
 }
-interface SceneMesh extends MeshGeometry { name: string; material: string | number; instances: BufferRange; overview?: BufferRange }
+interface SceneMesh extends MeshGeometry { name: string; material: string | number; instances: BufferRange; overview?: BufferRange; phase?: ScenePhase }
 interface PickPart { box: THREE.Box3; start: number; count: number; overviewStart: number; overviewCount: number }
+
+// Before the event, C1 spans the crater on a model floor, not the heightfield.
+// Use just the ground-storey faces for overlays and map picking. The full
+// geometry (including the upper storey and roof) remains in the walk collider.
+const warehouseDecks = new Set([
+  'SM_H_Gibraltar_Building_WareHouse_04A_Ground',
+  'SM_H_Gibraltar_Building_WareHouse_04B_Ground',
+  'SM_H_Gibraltar_Ground_S3_BigEvent_01A',
+])
+class WarehouseFloor {
+  private readonly bounds = new THREE.Box3()
+  private readonly faces: THREE.Triangle[] = []
+  private readonly ray = new THREE.Ray()
+  private readonly hit = new THREE.Vector3()
+
+  add(positions: Float32Array, indices: Uint16Array | Uint32Array, matrices: Float32Array) {
+    const matrix = new THREE.Matrix4(), normal = new THREE.Vector3()
+    for (let i = 0; i < matrices.length; i += 16) {
+      matrix.fromArray(matrices, i)
+      const vertices = Array.from({length: positions.length / 3}, (_, j) =>
+        new THREE.Vector3().fromArray(positions, j * 3).applyMatrix4(matrix))
+      const ground = new THREE.Box3().setFromPoints(vertices).min.y
+      for (let j = 0; j < indices.length; j += 3) {
+        const face = new THREE.Triangle(vertices[indices[j]], vertices[indices[j+1]], vertices[indices[j+2]])
+        if (Math.max(face.a.y,face.b.y,face.c.y) > ground + .55 || Math.abs(face.getNormal(normal).y) < .7) continue
+        this.faces.push(face)
+        this.bounds.expandByPoint(face.a).expandByPoint(face.b).expandByPoint(face.c)
+      }
+    }
+  }
+
+  private distance(): number {
+    let nearest = Infinity
+    for (const {a,b,c} of this.faces) {
+      if (this.ray.intersectTriangle(a,b,c,false,this.hit)) nearest = Math.min(nearest,this.hit.distanceToSquared(this.ray.origin))
+    }
+    return Math.sqrt(nearest)
+  }
+
+  height(x: number, z: number, terrain: number): number {
+    const {min,max} = this.bounds
+    if (x < min.x || x > max.x || z < min.z || z > max.z || terrain >= max.y) return terrain
+    this.ray.origin.set(x,max.y+1,z)
+    this.ray.direction.set(0,-1,0)
+    return Math.max(terrain,this.ray.origin.y - this.distance())
+  }
+
+  intersect(ray: THREE.Ray, scale: number): THREE.Vector3 | null {
+    this.ray.copy(ray)
+    this.ray.origin.y /= scale
+    this.ray.direction.y /= scale
+    this.ray.direction.normalize()
+    if (!this.ray.intersectsBox(this.bounds)) return null
+    const distance = this.distance()
+    if (!Number.isFinite(distance)) return null
+    const point = this.ray.at(distance, new THREE.Vector3())
+    point.y *= scale
+    return point
+  }
+}
 
 // A render batch can span several city blocks. Keep the individual bounds
 // so a single press only tests triangles along its ray, at the displayed LOD.
@@ -70,6 +130,9 @@ export { readGzip } from './SceneBuffer'
 export class TrenchScene {
   private readonly baseUrl: string
   private readonly catalog: boolean
+  private activePhase: ScenePhase = 'standard'
+  private readonly phaseMeshes = new Map<THREE.Mesh, ScenePhase>()
+  private warehouseFloor?: WarehouseFloor
   catalogGeometryBytes = 0
   catalogTextureBytes = 0
   /** Decode square catalog textures at the device budget, before GPU upload. */
@@ -128,6 +191,34 @@ export class TrenchScene {
   private original: TrenchOriginalAssets | null = null
   private disposed = false
 
+  /** The C1 warehouse and crater are separate sublevels. Return true only
+   * when we had to relocate a first-person eye beneath a newly restored floor. */
+  setMajorEvent(active: boolean, explorerEye?: THREE.Vector3): boolean {
+    const next = active ? 'event' : 'standard'
+    if (this.mapId !== 'flashpoint' || this.disposed || next === this.activePhase) return false
+    this.activePhase = next
+    this.collision.setPhase(next)
+    this.phaseMeshes.forEach((phase, mesh) => { mesh.visible = phase === next })
+    this.displayRevision++
+    if (next !== 'standard' || !explorerEye || !this.warehouseFloor) return false
+    // Don't sweep the player through a solid ceiling: the level just changed.
+    // Outside the actual deck triangles no placement changes, even inside its AABB.
+    const deck = this.warehouseFloor.height(explorerEye.x, explorerEye.z, -Infinity)
+    const standingY = deck * this.exaggeration + EXPLORER_EYE_HEIGHT
+    if (!Number.isFinite(deck) || explorerEye.y >= standingY) return false
+    explorerEye.y = standingY
+    return true
+  }
+
+  private addSceneMesh(mesh: THREE.Mesh, phase?: ScenePhase): void {
+    if (phase) {
+      this.phaseMeshes.set(mesh, phase)
+      mesh.visible = phase === this.activePhase
+      mesh.userData.phase = phase
+    }
+    this.root.add(mesh)
+  }
+
   sampleHeight(x: number, z: number): number {
     const terrain = this.manifest?.terrain
     if (!terrain || !this.heights) return 0
@@ -161,10 +252,16 @@ export class TrenchScene {
     return interpolate(4,terrain.minX,terrain.minZ,300,(ix,iz)=>this.heights![iz*2*terrain.width+ix*2])
   }
 
+  placementHeight = (x: number, z: number): number => {
+    let height = this.sampleDisplayHeight(x, z)
+    if (this.warehouseFloor && this.activePhase === 'standard') height = this.warehouseFloor.height(x,z,height)
+    return height * this.exaggeration
+  }
+
   toWorld = (lat: number, lng: number, lift = 0): THREE.Vector3 => {
     const scale = this.metersPerMapUnit
     const x = (lng - 128) * scale, z = (-lat - 128) * scale
-    return new THREE.Vector3(x, this.sampleDisplayHeight(x, z) * this.exaggeration + lift, z)
+    return new THREE.Vector3(x, this.placementHeight(x,z) + lift, z)
   }
 
   toLatLng(point: THREE.Vector3): [number, number] {
@@ -203,8 +300,15 @@ export class TrenchScene {
   }
   get explorationBase(): number { return Math.min(-64, (this.manifest?.terrain.minHeight ?? -20)*2-18) }
 
-  /** Intersect the displayed height field (the same surface used by overlays). */
+  /** Intersect the same stage-dependent surface used by overlays. */
   raycastSurface(ray: THREE.Ray): THREE.Vector3 | null {
+    const ground = this.raycastTerrain(ray)
+    if (!this.warehouseFloor || this.activePhase !== 'standard') return ground
+    const floor = this.warehouseFloor.intersect(ray, this.exaggeration)
+    return floor && (!ground || floor.distanceToSquared(ray.origin) < ground.distanceToSquared(ray.origin)) ? floor : ground
+  }
+
+  private raycastTerrain(ray: THREE.Ray): THREE.Vector3 | null {
     const terrain = this.manifest?.terrain
     if (!terrain || !this.heights) return null
     const bounds = [
@@ -417,8 +521,12 @@ export class TrenchScene {
       const collisionIndices = mesh.indices.componentType === 'uint32'
         ? new Uint32Array(geometryBuffer, mesh.indices.byteOffset, mesh.indices.count)
         : new Uint16Array(geometryBuffer, mesh.indices.byteOffset, mesh.indices.count)
-      this.collision.add(mesh.id, positionsOf(mesh), collisionIndices,
-        new Float32Array(geometryBuffer, mesh.instances.byteOffset, mesh.instances.count * 16))
+      const transforms = new Float32Array(geometryBuffer, mesh.instances.byteOffset, mesh.instances.count * 16)
+      this.collision.add(mesh.id, positionsOf(mesh), collisionIndices, transforms, mesh.phase)
+      if (mesh.phase === 'standard' && warehouseDecks.has(mesh.name)) {
+        this.warehouseFloor ??= new WarehouseFloor()
+        this.warehouseFloor.add(positionsOf(mesh), collisionIndices, transforms)
+      }
       this.renderStats.instances += mesh.instances.count
       this.renderStats.triangles += mesh.indices.count / 3 * mesh.instances.count
       const copies = mesh.instances.count
@@ -427,10 +535,9 @@ export class TrenchScene {
           || (this.mapId==='trench' && copies<22 && copies*mesh.positions.count<3400)
         : copies<32
       if (merge && !detailIds.has(mesh.id)) {
-        const transforms = new Float32Array(geometryBuffer, mesh.instances.byteOffset, mesh.instances.count * 16)
         for (let placement = 0; placement < mesh.instances.count; placement++) {
           const offset = placement * 16
-          const key = `${mesh.material}:${Math.floor(transforms[offset + 12] / 256)}:${Math.floor(transforms[offset + 14] / 256)}`
+          const key = `${mesh.material}:${Math.floor(transforms[offset + 12] / 256)}:${Math.floor(transforms[offset + 14] / 256)}${mesh.phase ? ':' + mesh.phase : ''}`
           let batch = batches.get(key)
           if (!batch) { batch = { material: materialMap.get(mesh.material) ?? ground, meshes: [], placements: [], vertices: 0, indices: 0 }; batches.set(key, batch) }
           batch.meshes.push(mesh); batch.placements.push(placement); batch.vertices += mesh.positions.count; batch.indices += mesh.indices.count
@@ -450,14 +557,13 @@ export class TrenchScene {
       g.computeBoundingSphere()
       const material = materialMap.get(mesh.material) ?? this.materials[1] ?? ground
       const instances = new THREE.InstancedMesh(g, material, mesh.instances.count)
-      const matrices = new Float32Array(geometryBuffer, mesh.instances.byteOffset, mesh.instances.count * 16)
-      instances.instanceMatrix.array.set(matrices)
+      instances.instanceMatrix.array.set(transforms)
       instances.instanceMatrix.needsUpdate = true
       instances.name = mesh.name
       instances.castShadow = false
       instances.receiveShadow = false
       instances.computeBoundingSphere()
-      this.root.add(instances)
+      this.addSceneMesh(instances, mesh.phase)
       this.sourceObjects.set(mesh.id,instances)
       if (detailIds.has(mesh.id)) this.detailObjects.set(mesh.id, { object: instances, base: g })
       index++
@@ -510,7 +616,7 @@ export class TrenchScene {
       const combined = new THREE.Mesh(geometry, batch.material); combined.name = `${this.mapId}-batch:${key}`
       combined.userData.placements = batch.meshes.length
       if (this.catalog) boundBatchPicking(combined,pickParts)
-      combined.matrixAutoUpdate = false; this.root.add(combined)
+      combined.matrixAutoUpdate = false; this.addSceneMesh(combined, batch.meshes[0].phase)
       if (this.root.children.length % 12 === 0) await new Promise<void>(resolve => setTimeout(resolve, 0))
     }
     this.renderStats.batches = this.root.children.length - 1
@@ -870,6 +976,8 @@ export class TrenchScene {
     this.closeups?.dispose();this.closeups=null
     this.sourceObjects.forEach(object => object.dispose())
     this.sourceObjects.clear()
+    this.phaseMeshes.clear()
+    this.warehouseFloor = undefined
     this.overviewRanges.length = 0
     const geometries = new Set<THREE.BufferGeometry>()
     this.root.traverse(object => { if (object instanceof THREE.Mesh) geometries.add(object.geometry) })

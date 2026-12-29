@@ -2,7 +2,10 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { createConfigLoader } = require('./lib/load-config-module.cjs')
 const api = createConfigLoader()('src/utils/modeConfigStorage.ts')
+const { withFlashpointStageFour } = createConfigLoader()('src/config/flashpointStageFour.ts')
 const old = createConfigLoader(undefined, {
+  // A real pre-v82 phone map still had the three original phases.
+  '../config/flashpointStageFour': { withFlashpointStageFour: m => m },
   '../config/phoneUpdate': { withPhoneUpdate: m => m, phoneMapIds: [] },
 })('src/utils/modeConfigStorage.ts')
 const storage = new Map()
@@ -28,13 +31,13 @@ test('v79 stock migration is persisted once; both modes match fresh installs wit
   const original = old.normalizeModeConfigStore(before)
   storage.set(api.MODE_CONFIG_STORAGE_KEY, JSON.stringify(before))
   const next = api.loadModeConfigStore()
-  assert.equal(next.version, 83)
+  assert.equal(next.version, 84)
   assert.deepEqual(clean(next), clean(factory))
   assert.deepEqual(clean(api.loadModeConfigStore()), clean(next))
   assert.equal(writes, 1)
   for (const p of next.profiles) {
     const prior = original.profiles.find(q => q.id === p.id).platformMaps
-    assert.deepEqual(clean(p.platformMaps.pc), clean(prior.pc))
+    assert.deepEqual(clean(p.platformMaps.pc), clean({ ...prior.pc, flashpoint: withFlashpointStageFour(prior.pc.flashpoint) }))
     for (const [id, m] of Object.entries(prior.mobile)) {
       if (!maps[id] && id !== 'flashpoint') assert.deepEqual(clean(p.platformMaps.mobile[id]), clean(m))
     }
@@ -121,7 +124,7 @@ function v80() {
 
 test('v80 to v81: manual LD3000 positions, normal AA and ticket rules agree with the Android worlds', () => {
   const upgraded = api.normalizeModeConfigStore(v80())
-  assert.equal(upgraded.version, 83)
+  assert.equal(upgraded.version, 84)
   assert.deepEqual(clean(upgraded), clean(factory))
   assert.deepEqual(clean(api.normalizeModeConfigStore(upgraded)), clean(upgraded))
   for (const p of upgraded.profiles) {
@@ -185,9 +188,9 @@ test('v81 retains edited and deleted markers and does not reset customized refre
 test('v82 Flashpoint uses the mobile sectors, linked hubs and manual weapons in both modes', () => {
   for (const p of factory.profiles) {
     const m = p.platformMaps.mobile.flashpoint
-    assert.deepEqual(m.zones.map(z => z.points.length), [18, 12, 48, 23, 29, 27, 26, 6, 4, 21, 52, 9, 12, 4])
-    assert.equal(m.objectives.length, 5)
-    assert.equal(m.spawns.length, 11)
+    assert.deepEqual(m.zones.map(z => z.points.length), [18, 12, 48, 23, 29, 27, 26, 6, 4, 21, 52, 9, 12, 4, 21, 52, 9, 12, 4])
+    assert.equal(m.objectives.length, 5 + 2)
+    assert.equal(m.spawns.length, 11 + 4)
     assert.deepEqual(m.spawns.filter(s => s.stageId === 'S3' && s.side === 'attack').map(s => s.lat),
       [-127.4809578, -141.9267348])
     const props = icon => m.props.filter(q => q.icon === icon)
@@ -208,9 +211,9 @@ test('v82 Flashpoint keeps Camp cooldowns, Standard quotas and simultaneous slot
     const wta = p.id === 'winner-takes-all'
     const { deploy } = api.buildRuntimeModeData(p, 'mobile', 'flashpoint').map
     const cards = Object.values(deploy).flatMap(s => [...s.attack, ...s.defense])
-    assert.equal(cards.length, 13)
-    assert.equal(cards.reduce((sum, c) => sum + c.num, 0), 18)
-    assert.equal(cards.filter(c => deploymentCountLabel(c) === '未限次').length, wta ? 6 : 13)
+    assert.equal(cards.length, 13 + 4)
+    assert.equal(cards.reduce((sum, c) => sum + c.num, 0), 18 + 6)
+    assert.equal(cards.filter(c => deploymentCountLabel(c) === '未限次').length, wta ? 8 : 17)
     const get = icon => deploy.S1.attack.find(c => c.icon === icon)
     for (const [icon, cd, limit] of [['lstjp', wta ? 150 : 90, '3'], ['xnzsj', 100, '2'], ['orvtjc', wta ? 80 : 40, '3']]) {
       const c = get(icon)

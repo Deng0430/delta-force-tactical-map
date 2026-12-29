@@ -2,7 +2,8 @@ import * as THREE from 'three'
 
 type IndexArray = Uint16Array | Uint32Array
 interface Node { bounds: THREE.Box3; begin: number; end: number; left?: Node; right?: Node }
-interface Shape { positions: Float32Array; indices: IndexArray; bounds: THREE.Box3; faces?: Uint32Array; tree?: Node }
+export type ScenePhase = 'standard' | 'event'
+interface Shape { positions: Float32Array; indices: IndexArray; bounds: THREE.Box3; faces?: Uint32Array; tree?: Node; phase?: ScenePhase }
 interface Placement { shape: Shape; matrix: THREE.Matrix4; inverse: THREE.Matrix4; bounds: THREE.Box3 }
 
 const RADIUS = .28, EYE_HEIGHT = 1.7, CELL = 16, SKIN = .0001
@@ -11,6 +12,7 @@ const RADIUS = .28, EYE_HEIGHT = 1.7, CELL = 16, SKIN = .0001
  * are shared across instances; only nearby placements and triangles are tested.
  * This index never follows render visibility, culling or temporary LOD hiding. */
 export class StaticSceneCollider {
+  private activePhase: ScenePhase = 'standard'
   private shapes = new Map<string | number, Shape>()
   private placements: Placement[] = []
   private cells = new Map<string, number[]>()
@@ -28,11 +30,16 @@ export class StaticSceneCollider {
   private ray = new THREE.Ray()
   private readonly floorRay = new THREE.Ray(new THREE.Vector3(),new THREE.Vector3(0,-1,0))
   private readonly floorHit = new THREE.Vector3()
+  private readonly sight = new THREE.Ray()
+  private readonly localSight = new THREE.Ray()
+  private readonly sightChecked = new Set<number>()
   private heightScale = 1
   readonly stats = { shapes: 0, instances: 0, builtTrees: 0, triangleTests: 0 }
 
-  add(id: string | number, positions: Float32Array, indices: IndexArray, matrices: Float32Array): void {
-    const shape: Shape = { positions, indices, bounds: new THREE.Box3().setFromArray(positions) }
+  setPhase(phase: ScenePhase): void { this.activePhase = phase }
+
+  add(id: string | number, positions: Float32Array, indices: IndexArray, matrices: Float32Array, phase?: ScenePhase): void {
+    const shape: Shape = { positions, indices, bounds: new THREE.Box3().setFromArray(positions), phase }
     this.shapes.set(id, shape)
     for (let i = 0; i < matrices.length; i += 16) {
       const matrix = new THREE.Matrix4().fromArray(matrices, i)
@@ -88,14 +95,72 @@ export class StaticSceneCollider {
     this.box.setFromPoints([this.capsuleA, this.capsuleB]).expandByScalar(RADIUS)
   }
 
+  // Floor queries, capsule contacts and sight lines must use the same
+  // physical state even when both variants are already resident in memory.
+  private includeCandidate(id: number): void {
+    const phase = this.placements[id].shape.phase
+    if (!phase || phase === this.activePhase) this.candidates.add(id)
+  }
+
   private nearby(): void {
     this.candidates.clear()
-    for (const id of this.large) this.candidates.add(id)
+    for (const id of this.large) this.includeCandidate(id)
     for (let x = Math.floor(this.box.min.x / CELL); x <= Math.floor(this.box.max.x / CELL); x++) {
       for (let z = Math.floor(this.box.min.z / CELL); z <= Math.floor(this.box.max.z / CELL); z++) {
-        for (const id of this.cells.get(`${x}:${z}`) ?? []) this.candidates.add(id)
+        for (const id of this.cells.get(`${x}:${z}`) ?? []) this.includeCandidate(id)
       }
     }
+  }
+
+  /** Test a finite camera-to-marker segment. Walk short spans of the collision
+   * grid so a diagonal view doesn't query every building in a whole quadrant.
+   * The exact hit is in mesh coordinates, including mirrored instances. */
+  occludes(eye: THREE.Vector3, anchor: THREE.Vector3, heightScale = 1): boolean {
+    const [start,end,a,b,localEnd,hit] = this.scratch
+    const length = eye.distanceTo(anchor)
+    if (!Number.isFinite(length) || length < .25) return false
+    // Ignore surfaces touching the camera near plane or the anchor itself.
+    start.copy(eye).lerp(anchor,.08 / length)
+    end.copy(anchor).lerp(eye,.14 / length)
+    start.y /= heightScale; end.y /= heightScale
+    const ray = this.sight, local = this.localSight, tri = this.triangle
+    ray.origin.copy(start); ray.direction.subVectors(end,start).normalize()
+    this.sightChecked.clear()
+    const spans = Math.max(1,Math.ceil(Math.max(Math.abs(end.x-start.x),Math.abs(end.z-start.z)) / CELL))
+    a.copy(start)
+    for (let i = 1; i <= spans; i++) {
+      b.copy(start).lerp(end,i / spans)
+      this.box.min.copy(a).min(b); this.box.max.copy(a).max(b)
+      this.nearby()
+      for (const id of this.candidates) {
+        const item = this.placements[id]
+        if (this.sightChecked.has(id) || !this.box.intersectsBox(item.bounds)) continue
+        this.sightChecked.add(id)
+        if (!ray.intersectsBox(item.bounds)) continue
+        local.copy(ray).applyMatrix4(item.inverse)
+        const {shape} = item
+        if (!local.intersectsBox(shape.bounds)) continue
+        const maxSq = localEnd.copy(end).applyMatrix4(item.inverse).distanceToSquared(local.origin)
+        // Reuse existing walk BVHs, but don't build one on the render thread
+        // for every distant object when a new marker comes into view.
+        const blocked = (node?: Node): boolean => {
+          if (node && !local.intersectsBox(node.bounds)) return false
+          if (node?.left && node.right) return blocked(node.left) || blocked(node.right)
+          const stop = node?.end ?? shape.indices.length / 3
+          for (let n = node?.begin ?? 0; n < stop; n++) {
+            const face = (shape.faces?.[n] ?? n) * 3
+            tri.a.fromArray(shape.positions,shape.indices[face]*3)
+            tri.b.fromArray(shape.positions,shape.indices[face+1]*3)
+            tri.c.fromArray(shape.positions,shape.indices[face+2]*3)
+            if (local.intersectTriangle(tri.a,tri.b,tri.c,false,hit) && hit.distanceToSquared(local.origin) <= maxSq) return true
+          }
+          return false
+        }
+        if (blocked(shape.tree)) return true
+      }
+      a.copy(b)
+    }
+    return false
   }
 
   /** Find supporting source geometry below the feet, not the topmost surface

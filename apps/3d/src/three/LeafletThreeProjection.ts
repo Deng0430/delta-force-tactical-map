@@ -1,8 +1,9 @@
 import type * as L from 'leaflet'
 import * as THREE from 'three'
 import type { TrenchScene } from './TrenchScene'
-import { GroundOverlayPaths, isGroundRegion, isSupportRange } from './GroundOverlayPaths'
+import { GroundOverlayPaths, isGroundRegion, isSupportRange, isZiplinePath, overlayWorldPoint } from './GroundOverlayPaths'
 import { distanceAtZoom, zoomAtDistance } from './TacticalViewport'
+import { FirstPersonVisibility } from './FirstPersonVisibility'
 
 /** CSS pixels, relative to the map container, regardless of canvas DPR. */
 export interface ProjectionViewport {
@@ -19,6 +20,7 @@ export interface ProjectionCamera {
   bearing: () => number
   setBearing: (degrees: number) => void
   zoom: (factor: number) => void
+  zoomLimits: { minDistance: number; maxDistance: number }
   invalidate: () => void
   invalidateViewport: () => void
   isPolygon?: (layer: L.Layer) => boolean
@@ -35,6 +37,9 @@ type InternalLayer = L.Layer & {
   update?: () => void; _updateTransform?: (...args: unknown[]) => void
   _projectLatlngs?: (latlngs: L.LatLng[] | L.LatLng[][], result: L.Point[][], bounds: L.Bounds) => void
   _path?: SVGElement
+  _shadow?: HTMLElement
+  _source?: InternalLayer
+  getElement?: () => Element | undefined
   getLatLng?: () => L.LatLng
   getRadius?: () => number
   dragging?: { _draggable?: MarkerDragDriver }
@@ -64,6 +69,7 @@ export class LeafletThreeProjection {
   private readonly originalRotate: boolean
   private readonly panes: Array<{ element: HTMLElement; transform: string; position: L.Point | undefined }> = []
   private readonly paths: GroundOverlayPaths
+  private readonly visibility: FirstPersonVisibility
   private readonly frameCamera = new THREE.PerspectiveCamera()
   private readonly frameTarget = new THREE.Vector3()
   private readonly viewProjection = new THREE.Matrix4()
@@ -93,6 +99,7 @@ export class LeafletThreeProjection {
 
   constructor(readonly map: L.Map, private readonly runtime: ProjectionCamera, paths?: GroundOverlayPaths) {
     this.paths = paths ?? new GroundOverlayPaths(runtime.terrain)
+    this.visibility = new FirstPersonVisibility(runtime.terrain)
     this.pointTemplate = map.getSize()
     this.viewport = { width: this.pointTemplate.x, height: this.pointTemplate.y, left: 0, top: 0, offsetX: 0, offsetY: 0 }
     runtime.camera.updateMatrixWorld()
@@ -172,6 +179,7 @@ export class LeafletThreeProjection {
     override('setZoom', (value: number) => setView(map.getCenter(), value))
     override('zoomIn', (delta = 1) => { runtime.zoom(2 ** -delta); return map })
     override('zoomOut', (delta = 1) => { runtime.zoom(2 ** delta); return map })
+    this.bindZoomButtons()
     override('panBy', (value: L.PointExpression) => {
       const p = this.asPoint(value), { width, height, offsetX, offsetY } = this.viewport
       const ll = this.pick([offsetX + width / 2 + p.x, offsetY + height / 2 + p.y])
@@ -193,13 +201,70 @@ export class LeafletThreeProjection {
     map.eachLayer(layer => this.adaptLayer(layer as InternalLayer))
   }
 
+  // Leaflet's zoom buttons check the parked 2D map._zoom before calling
+  // zoomIn/zoomOut. Keep the same controls, but gate them on orbit distance.
+  private bindZoomButtons(): void {
+    const { map, runtime } = this
+    const bar = map.zoomControl?.getContainer()
+    if (!bar) return
+    for (const direction of ['in', 'out'] as const) {
+      const button = bar.querySelector<HTMLElement>('.leaflet-control-zoom-' + direction)
+      if (!button) continue
+      const original = button.classList.contains('leaflet-disabled')
+      const setDisabled = (disabled: boolean) => {
+        if (button.classList.contains('leaflet-disabled') === disabled) return
+        button.classList.toggle('leaflet-disabled', disabled)
+        button.setAttribute('aria-disabled', String(disabled))
+      }
+      const atLimit = () => {
+        const distance = runtime.camera.position.distanceTo(runtime.target)
+        const { minDistance, maxDistance } = runtime.zoomLimits
+        return direction === 'in' ? distance <= minDistance + 1e-6 : distance >= maxDistance - 1e-6
+      }
+      const sync = () => setDisabled(atLimit())
+      const click = (event: MouseEvent) => {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (this.exploring || atLimit()) return
+        const step = (map.options.zoomDelta ?? 1) * (event.shiftKey ? 3 : 1)
+        if (direction === 'in') map.zoomIn(step)
+        else map.zoomOut(step)
+        sync()
+        if (event.detail > 0) map.getContainer().focus({ preventScroll: true })
+      }
+      button.addEventListener('click', click, { capture: true })
+      // Leaflet also rewrites disabled state on its own zoom notifications.
+      const events = ['move', 'zoomend', 'zoomlevelschange']
+      for (const name of events) map.on(name, sync)
+      sync()
+      this.restoreGestures.push(() => {
+        button.removeEventListener('click', click, { capture: true })
+        for (const name of events) map.off(name, sync)
+        setDisabled(original)
+      })
+    }
+  }
+
   private point(x: number, y: number): L.Point { const p = this.pointTemplate.clone(); p.x = x; p.y = y; return p }
   private asPoint(value: L.PointExpression): L.Point { return Array.isArray(value) ? this.point(value[0], value[1]) : this.point(value.x, value.y) }
   private latlng(lat: number, lng: number): L.LatLng { const ll = this.originalCenter.clone(); ll.lat = lat; ll.lng = lng; return ll }
   private asLatLng(value: L.LatLngExpression): L.LatLng { return Array.isArray(value) ? this.latlng(value[0], value[1]) : this.latlng(value.lat, value.lng) }
 
+  private worldPoint(value: L.LatLngExpression): THREE.Vector3 {
+    const { terrain } = this.runtime
+    if (Array.isArray(value)) return overlayWorldPoint(terrain, value[0], value[1], value[2])
+    // Custom spans may omit one or both elevations. Resolve their midpoint
+    // between the actual ends, not at the terrain directly beneath the cable.
+    const anchors = (value as L.LatLngLiteral & { ziplineAnchors?: L.LatLngLiteral[] }).ziplineAnchors
+    if (anchors?.length === 2) {
+      const [a, b] = this.paths.zipline(anchors).points
+      return a.clone().lerp(b, .5)
+    }
+    return overlayWorldPoint(terrain, value.lat, value.lng, value.alt)
+  }
+
   project(value: L.LatLngExpression): L.Point {
-    const point = Array.isArray(value) ? this.runtime.terrain.toWorld(value[0], value[1]) : this.runtime.terrain.toWorld(value.lat, value.lng)
+    const point = this.worldPoint(value)
     const projected = point.applyMatrix4(this.viewProjection)
     if (projected.z > 1 || projected.z < -1 || !Number.isFinite(projected.x + projected.y)) return this.point(NO_SCREEN_POINT, NO_SCREEN_POINT)
     return this.screenPoint(projected)
@@ -301,6 +366,28 @@ export class LeafletThreeProjection {
     driver.on('predrag', guard); this.dragGuards.set(layer, { driver, guard })
   }
 
+  private updateVisibility(layer: InternalLayer, exploring: boolean): void {
+    if (!layer.getLatLng) return
+    const element = layer.getElement?.()
+    if (!element) return
+    const source = layer._source?.getLatLng ? layer._source : layer
+    let blocked = false
+    if (exploring) {
+      const location = source.getLatLng!()
+      if (location) {
+        const anchor = this.worldPoint(location), eye = this.frameCamera.position
+        // Do not ray-test markers outside the padded frustum or behind fog.
+        blocked = !this.pathFrustum.containsPoint(anchor) || eye.distanceToSquared(anchor) > 700 ** 2
+        if (!blocked) {
+          if (location.alt == null && !('ziplineAnchors' in location)) anchor.y += .45
+          blocked = this.visibility.blocked(source, eye, anchor)
+        }
+      }
+    }
+    element.classList.toggle('three-occluded',blocked)
+    layer._shadow?.classList.toggle('three-occluded',blocked)
+  }
+
   private adaptLayer(layer: InternalLayer): void {
     if (this.layerRestore.has(layer)) return
     const originalProject = layer._projectLatlngs, originalTransform = layer._updateTransform
@@ -334,7 +421,8 @@ export class LeafletThreeProjection {
         const options = layer.options as L.PathOptions & { measureHeights?: [number | null, number | null] }
         const measure = String(options.className ?? '').split(' ').includes('map-measure-line')
         const region = isGroundRegion(options.className)
-        const closed = !measure && (region || (this.runtime.isPolygon?.(layer) ?? Boolean(options.fill)))
+        const zipline = isZiplinePath(options.className)
+        const closed = !measure && !zipline && (region || (this.runtime.isPolygon?.(layer) ?? Boolean(options.fill)))
         let points: readonly THREE.Vector3[]
         if (measure) {
           // Measurement is a chord between endpoints, never a terrain-following
@@ -346,7 +434,7 @@ export class LeafletThreeProjection {
             return point
           })
         } else {
-          const path = this.paths.sample(ring, closed, region ? 1 : 6)
+          const path = zipline ? this.paths.zipline(ring) : this.paths.sample(ring, closed, region ? 1 : 6)
           if (!this.pathFrustum.intersectsBox(path.bounds)) return
           points = path.points
         }
@@ -367,6 +455,7 @@ export class LeafletThreeProjection {
     const autoPan = popup.options.autoPan
     if (autoPan != null) popup.options.autoPan = false
     this.layerRestore.set(layer, () => {
+      this.updateVisibility(layer, false)
       if (refreshDragGuard) layer.off('dragstart', refreshDragGuard)
       if (originalProject) { if (ownProject) layer._projectLatlngs = originalProject; else delete layer._projectLatlngs }
       if (originalTransform) { if (ownTransform) layer._updateTransform = originalTransform; else delete layer._updateTransform }
@@ -444,8 +533,9 @@ export class LeafletThreeProjection {
     if (this.dirty || resize || viewportChanged || cameraChanged || opticsChanged || groundChanged || bearingChanged || wasExploring !== exploring) {
       if (this.dirty || resize || viewportChanged) for (const layer of this.renderers) layer._update?.()
       for (const [layer, draw] of this.drawLayers) {
-        if (exploring && (isGroundRegion(layer.options.className) || isSupportRange(layer))) continue
+        if (exploring && (isGroundRegion(layer.options.className) || isSupportRange(layer) || isZiplinePath(layer.options.className))) continue
         draw()
+        if (exploring || wasExploring) this.updateVisibility(layer, exploring)
       }
       this.dirty = false; this.lastTerrainRevision = terrain.displayRevision; this.lastExaggeration = terrain.exaggeration
       if (bearingChanged) { this.lastBearing = bearing; this.map.fire('rotate', { projected: true }) }

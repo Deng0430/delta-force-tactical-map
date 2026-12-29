@@ -19,7 +19,9 @@ export class TrenchInstanceCuller {
   constructor(private root: THREE.Group,sources: Map<string | number,THREE.InstancedMesh>,minInstances=32) {
     this.group.name='first-person-visible-instances';this.group.visible=false;root.add(this.group)
     for (const source of sources.values()) {
-      if (source.count<minInstances) continue
+      // Local phase batches are already bounded to one building and have
+      // state-driven visibility. A global proxy would revive the inactive one.
+      if (source.count<minInstances || source.userData.phase) continue
       const visible=new THREE.InstancedMesh(source.geometry,source.material,source.count)
       visible.count=0;visible.frustumCulled=false;visible.name='visible:'+source.name
       // The visible subset changes every frame. Reuse the full batch's

@@ -3092,9 +3092,12 @@ export default function App({ renderer }: { renderer?: MapRendererExtension } = 
       // 导出以实时投影覆盖同阶段/回合的桶，避免 React 状态提交与用户
       // 点击导出发生在相邻时刻时读到上一份快照。
       const allBuckets = { ...(cur.tacticalBuckets?.buckets ?? {}), [liveBucket.key]: liveBucket }
+      // A stage may exist only in the mode configuration (e.g. Flashpoint S4).
+      // Exporting it before the first visit must not copy the live S3 board.
       const bucket = allBuckets[tacticalBucketKey(stageId, exportRound)]
+        ?? resolveStageTargetBucket(cur, undefined, stageId, exportRound)
       const synchronizedCur = { ...cur, tacticalBuckets: { activeKey: liveBucket.key, buckets: allBuckets } }
-      const source = bucket ? applyTacticalBucket(synchronizedCur, bucket) : synchronizedCur
+      const source = applyTacticalBucket(synchronizedCur, bucket)
       const snapshots = stageMode !== 'current'
         ? Object.values(allBuckets).sort((a, b) => {
             const stageOrder = exportStages.findIndex((stage) => stage.id === a.stageId) - exportStages.findIndex((stage) => stage.id === b.stageId)
@@ -3143,7 +3146,7 @@ export default function App({ renderer }: { renderer?: MapRendererExtension } = 
         interiorVis: ui.interiorVis,
         propVis: ui.propVis,
         propsList,
-        notesMarkdown: wargameOf(source).stageNotes?.[stageId] ?? wargameOf(source).notesMarkdown ?? '',
+        notesMarkdown: wargameOf(source).stageNotes?.[stageId] ?? bucket.notesMarkdown ?? '',
         noteImages: wargameOf(source).noteImages ?? {},
         snapshots,
       })
@@ -4278,14 +4281,14 @@ export default function App({ renderer }: { renderer?: MapRendererExtension } = 
         mapName={config.name}
         view={view}
         stageId={activeModeStageId ?? stages[capturedStageIndex]?.id ?? 'S1'}
-        stageOptions={stages.map((stage) => ({ id: stage.id, label: stage.label }))}
+        stageOptions={pointPanelStages.map((stage) => ({ id: stage.id, label: stage.label }))}
         stageLabel={activeOfficialModeMap?.stages.find((stage) => stage.id === activeModeStageId)
           ? `${activeModeStageId} · ${activeOfficialModeMap.stages.find((stage) => stage.id === activeModeStageId)?.label}`
           : stages[capturedStageIndex] ? `${stages[capturedStageIndex].id} · ${stages[capturedStageIndex].label}` : ''}
         plans={plans}
         round={wargame.round}
         roundOptions={listTacticalRounds(state.tacticalBuckets, wargame.round || 1)}
-        roundOptionsByStage={Object.fromEntries(stages.map((stage) => [
+        roundOptionsByStage={Object.fromEntries(pointPanelStages.map((stage) => [
           stage.id, listTacticalRounds(state.tacticalBuckets, 1, stage.id),
         ]))}
         onExport={isBeginnerDemo ? beginnerDemoBridge.exportHtml : handleExportTactical}

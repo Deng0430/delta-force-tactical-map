@@ -68,7 +68,7 @@ test('PC ember contains three deployment records and three deduplicated camp rul
 
 test('fresh runtime loads PC information without leaking into any other map, mode or data platform', () => {
   const store = loadModeConfigStore()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   const runtime = buildRuntimeModeData(profile(store), 'pc', 'ember')
   assert.deepEqual(runtime.issues, [])
   assert.equal(entries(runtime.map).filter((entry) => entry.clientSpawner).length, 6)
@@ -119,7 +119,7 @@ test('v44 migration updates only source info, preserving all user values and oth
   const baseline = normalizeModeConfigStore({ ...structuredClone(old), version: 45 })
   const migrated = normalizeModeConfigStore(old)
   assert.deepEqual(old, original)
-  assert.equal(migrated.version, 83)
+  assert.equal(migrated.version, 84)
   assert.deepEqual(withoutInfo(migrated.profiles), withoutInfo(baseline.profiles))
   assert.equal(mapOf(migrated).spawns.flatMap((s) => s.deployVehicles).filter((v) => v.clientSpawner).length, 3)
   assert.equal(mapOf(migrated).vehicleRefreshRules.filter((r) => r.clientSpawner).length, 3)
@@ -173,7 +173,7 @@ test('upgrading a saved store persists the current version and source info once'
   let writes = 0
   globalThis.localStorage = { getItem: (key) => storage.get(key), setItem: (key, value) => { writes++; storage.set(key, value) } }
   try {
-    assert.equal(loadModeConfigStore().version, 83)
+    assert.equal(loadModeConfigStore().version, 84)
     assert.equal(writes, 1)
     assert.ok(mapOf(JSON.parse(storage.get(MODE_CONFIG_STORAGE_KEY))).vehicleRefreshRules[0].clientSpawner)
     loadModeConfigStore()

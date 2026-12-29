@@ -90,7 +90,7 @@ test('PC winner Stormeye snapshot contains the physical five-stage map, not disp
 
 test('fresh installation really loads native activity/capture regions, objective positions and base Hub coordinates', () => {
   const store = fresh(), map = mapOf(store)
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   assertNativeGeometry(store)
   for (const stage of source.stages) for (const expected of stage.spawns) {
     const spawn = map.spawns.find((item) => item.uid === expected.uid)

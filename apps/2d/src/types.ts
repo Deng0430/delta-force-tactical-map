@@ -85,6 +85,8 @@ export interface MapProp {
   lng: number
   /** 阶段归属（如 攀升S1 / S1），可为空表示全局 */
   stage: string
+  /** 仅用于三维标识投影的世界高度（米），不写回模式配置。 */
+  markerElevationMeters?: number
   zipline?: ZiplineEndpointInfo
   airSupply?: AirSupplyInfo
 }
@@ -351,7 +353,7 @@ export interface GameModeProfile {
 }
 
 export interface ModeConfigStore {
-  version: 83
+  version: 84
   activeModeId: string
   profiles: GameModeProfile[]
 }

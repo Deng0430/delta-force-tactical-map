@@ -40,7 +40,7 @@ const DeployBar = component('src/components/DeployBar.tsx', {
   '../utils/deployVehicleCounts': load('src/utils/deployVehicleCounts.ts'),
 })
 const MapPropsLayer = component('src/components/MapPropsLayer.tsx', {
-  'react-leaflet': { Marker: ({ children, icon }) => React.createElement('i', { 'data-map-prop': true, 'data-icon': icon.html }, children), Tooltip: passChildren,
+  'react-leaflet': { Marker: ({ children, icon, position }) => React.createElement('i', { 'data-map-prop': true, 'data-icon': icon.html, 'data-alt': position[2] }, children), Tooltip: passChildren,
     Polyline: () => React.createElement('b', { 'data-zipline-connection': true }) },
   leaflet: { divIcon: (options) => options },
   '../config/pointsStages': { MAP_PROPS: {} },
@@ -50,10 +50,45 @@ const MapPropsLayer = component('src/components/MapPropsLayer.tsx', {
   '../utils/airSupply': load('src/utils/airSupply.ts'),
   '../platform': { platform },
 })
+test('Derail B shows both fixed guns in both views, including existing saves, without re-adding removed guns', () => {
+  const api = load('src/utils/modeConfigStorage.ts')
+  const previous = globalThis.localStorage
+  globalThis.localStorage = { getItem: () => null }
+  try {
+    const store = api.normalizeModeConfigStore(api.loadModeConfigStore())
+    for (const profile of store.profiles) for (const gameDataPlatform of ['pc','mobile']) {
+      const config = profile.platformMaps[gameDataPlatform].brokentrack
+      const guns = () => api.buildRuntimeModeData(profile,gameDataPlatform,'brokentrack').map.props.filter(p => p.icon==='q_afp')
+      const render = (presentation, stageId, propVis={}) => renderToStaticMarkup(React.createElement(MapPropsLayer, {
+        mapId:'brokentrack',gameModeId:profile.id,gameDataPlatform,presentation,stageId,
+        visible:true,interactive:true,propsOverride:guns(),propVis,
+      }))
+      for (const stage of ['S1','S2']) {
+        const flat = render('2d',stage), spatial = render('3d',stage)
+        assert.equal((flat.match(/岸防炮/g) ?? []).length,2)
+        assert.doesNotMatch(flat,/data-alt=/)
+        assert.equal((spatial.match(/岸防炮/g) ?? []).length,2)
+        assert.match(spatial,/data-alt="23\.528/)
+        assert.match(spatial,/data-alt="31\.377/)
+        assert.equal(render('3d',stage,{岸防炮:false}),'')
+      }
+      assert.equal(guns().filter(p=>p.stage==='S3').length,1)
+      const first = config.props.find(p=>p.icon==='q_afp' && p.stageId==='S1')
+      first.stageId='S4'
+      assert.equal((render('3d','S2').match(/岸防炮/g) ?? []).length,1)
+      config.props = config.props.filter(p => p.icon!=='q_afp' || p.stageId!=='S2')
+      assert.equal(render('3d','S2'),'')
+    }
+  } finally {
+    if (previous===undefined) delete globalThis.localStorage
+    else globalThis.localStorage=previous
+  }
+})
 test('Post-event facilities appear only in S4 while shared facilities remain visible in every phase', () => {
   const propsOverride = load('src/config/skyportPcHotfixData.json').attackDefense.props.filter((prop) => prop.name === '滑索')
-  const render = (stageId) => renderToStaticMarkup(React.createElement(MapPropsLayer, {
-    mapId: 'skyport', visible: true, propVis: {}, interactive: true, propsOverride, stageId,
+  const render = (stageId, presentation = '2d') => renderToStaticMarkup(React.createElement(MapPropsLayer, {
+    mapId: 'skyport', gameDataPlatform: 'pc', gameModeId: 'attack-defense', presentation,
+    visible: true, propVis: {}, interactive: true, propsOverride, stageId,
   }))
   // Each of the two span ziplines also has a central icon in addition to its endpoints.
   assert.equal((render('S3').match(/data-map-prop=/g) ?? []).length, 19)
@@ -62,6 +97,11 @@ test('Post-event facilities appear only in S4 while shared facilities remain vis
   assert.equal((render('S3').match(/data-zipline-connection=/g) ?? []).length, 2)
   assert.equal((render('S4').match(/⊥/g) ?? []).length, 19)
   assert.doesNotMatch(render('S3'), /滑索 · S4/)
+  assert.equal((render('S3', '3d').match(/data-zipline-connection=/g) ?? []).length, 15)
+  const event3d = render('S4', '3d')
+  assert.equal((event3d.match(/data-zipline-connection=/g) ?? []).length, 21)
+  assert.equal((event3d.match(/世界高度：/g) ?? []).length, 42)
+  assert.match(event3d, /两端高度：207\.2 米 \/ 12\.5 米/)
 })
 const ember = load('src/config/winnerTakesAllOfficial.json').maps.ember
 const noop = () => {}

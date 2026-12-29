@@ -2,7 +2,10 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { createConfigLoader } = require('./lib/load-config-module.cjs')
 const api = createConfigLoader()('src/utils/modeConfigStorage.ts')
+const { withFlashpointStageFour } = createConfigLoader()('src/config/flashpointStageFour.ts')
 const old = createConfigLoader(undefined, {
+  // v74 never had the post-event phase. Do not feed newer defaults into the v82 merge.
+  '../config/flashpointStageFour': { withFlashpointStageFour: m => m },
   '../config/mobileClient': { withMobileClient: m => m, mobileClientIds: [] },
   '../config/phoneUpdate': { withPhoneUpdate: m => m, phoneMapIds: [] },
 })('src/utils/modeConfigStorage.ts')
@@ -20,12 +23,13 @@ test('v74 stock storage receives both mobile modes exactly once; PC and other ma
   const prior = legacy()
   const priorNormalized = old.normalizeModeConfigStore(prior)
   const next = api.normalizeModeConfigStore(prior)
-  assert.equal(next.version, 83)
+  assert.equal(next.version, 84)
   for (const profile of next.profiles) {
     const original = priorNormalized.profiles.find(p => p.id === profile.id)
     const factory = fresh.profiles.find(p => p.id === profile.id)
     assert.deepEqual(clean(profile.platformMaps.pc), clean(factory.platformMaps.pc))
-    assert.deepEqual(clean(profile.platformMaps.pc), clean(original.platformMaps.pc))
+    const pc = original.platformMaps.pc
+    assert.deepEqual(clean(profile.platformMaps.pc), clean({ ...pc, flashpoint: withFlashpointStageFour(pc.flashpoint) }))
     for (const [id, map] of Object.entries(profile.platformMaps.mobile)) {
       assert.deepEqual(clean(map), clean(factory.platformMaps.mobile[id]), profile.id + '/' + id)
       if (![...targets, 'ascent', 'trench', 'brokentrack', 'flashpoint'].includes(id)) assert.deepEqual(clean(map), clean(original.platformMaps.mobile[id]))

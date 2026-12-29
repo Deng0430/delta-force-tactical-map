@@ -1,10 +1,26 @@
-import type { ModeMapOverride } from '../types'
+import type { MapProp, ModeMapOverride } from '../types'
 import { mergeModeMapSnapshot } from '../utils/mergeModeMapSnapshot'
 import type { GameDataPlatform } from './gameDataPlatform'
 import snapshot from './brokentrackGameplayData.json'
 
 type BrokentrackMode = keyof typeof snapshot.maps
 const maps = snapshot.maps as unknown as Record<BrokentrackMode, Record<GameDataPlatform, ModeMapOverride>>
+
+// Derail_Breakthrough_FixedWeapon: these two fixed guns flank B. The legacy
+// stage labels split them between S1 and S2 even though both models persist.
+// World Z is the gun base; the highest vertex of Shore_Main_Gun_3P is +2.77 m.
+const bridgeGuns = [
+  { stage: 'S1', lat: -125.46466607, lng: 188.12999062, baseZ: 20.328096 },
+  { stage: 'S2', lat: -88.99088922, lng: 153.54211687, baseZ: 28.177307 },
+]
+
+/** Display correction only: leave edited stages, relocated guns and deletions intact. */
+export function brokentrackGunMarker(prop: MapProp): MapProp {
+  if (prop.icon !== 'q_afp' || prop.name !== '岸防炮') return prop
+  const gun = bridgeGuns.find(g => Math.hypot(prop.lat - g.lat, prop.lng - g.lng) < 1e-6)
+  if (!gun) return prop
+  return { ...prop, stage: prop.stage === gun.stage ? '' : prop.stage, markerElevationMeters: gun.baseZ + 3.2 }
+}
 
 export function brokentrackModeDefaults(mode: BrokentrackMode, platform: GameDataPlatform): ModeMapOverride {
   const map = structuredClone(maps[mode][platform])

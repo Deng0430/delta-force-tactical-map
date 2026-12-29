@@ -29,7 +29,7 @@ function oldStore() {
 function assertSource(store) {
   const runtime = api.buildRuntimeModeData(profile(store), 'pc', 'flashpoint')
   assert.deepEqual(runtime.issues, [])
-  assert.equal(runtime.map.stages.length, 3)
+  assert.deepEqual(runtime.map.stages.map(s => s.id), ['S1', 'S2', 'S3', 'S4'])
   for (const s of source.stages) {
     const stage = runtime.map.stages.find((p) => p.id === s.id)
     assert.deepEqual(stage.zone.latlngs, s.frontline)
@@ -77,7 +77,7 @@ test('snapshot matches current PC source with 14 physical regions, 13 bound depl
 })
 test('fresh runtime uses PC activity/capture geometry, source spawn IDs, precise vehicle positions and native weapon types', () => {
   const store = fresh(), target = map(store)
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   assertSource(store)
   for (const stage of source.stages) for (const spawn of stage.spawns) {
     const actual = target.spawns.find((p) => p.uid === spawn.uid)
@@ -241,9 +241,9 @@ test('Standard quotas include empty-point scout rows, but never create unbound d
   assert.equal(scout.deploymentLimit.section, 'standard')
   const store = fresh(), runtime = api.buildRuntimeModeData(profile(store), 'pc', 'flashpoint')
   const vehicles = Object.values(runtime.map.deploy).flatMap((phase) => [...phase.attack, ...phase.defense])
-  assert.equal(vehicles.length, 13)
+  assert.equal(vehicles.length, 13 + 4)
   const absent = [['S1', 'defense', 'orvtjc'], ['S2', 'attack', 'orvtjc'], ['S2', 'defense', 'lstjp'],
-    ['S3', 'attack', 'orvtjc'], ['S3', 'defense', 'orvtjc']]
+    ['S3', 'attack', 'orvtjc'], ['S3', 'defense', 'orvtjc'], ['S4', 'attack', 'orvtjc'], ['S4', 'defense', 'orvtjc']]
   for (const [stage, side, icon] of absent) assert.ok(!runtime.map.deploy[stage][side].some(v => v.icon === icon))
   assert.doesNotMatch(map(store).notes, /未唯一对应|无部署入口|待核实|未关联部署点/)
   for (const d of limited) {
@@ -271,7 +271,7 @@ test('v69 quota migration only updates bound legacy counts; preserves edits/dele
   const baseline = api.normalizeModeConfigStore({ ...structuredClone(old), version: 70 })
   const next = api.normalizeModeConfigStore(old), result = map(next)
   assert.deepEqual(old, before)
-  assert.equal(next.version, 83)
+  assert.equal(next.version, 84)
   assert.deepEqual(find(result, edited), find(target, edited))
   assert.equal(find(result, removed), undefined)
   for (const d of limited.filter((d) => d !== edited && d !== removed)) {
@@ -311,7 +311,7 @@ test('v75 saves receive the reviewed PC winner menu once without resetting edits
   const before = structuredClone(old)
   const next = api.normalizeModeConfigStore(old)
   assert.deepEqual(old, before)
-  assert.equal(next.version, 83)
+  assert.equal(next.version, 84)
   assert.equal(mine(next).name, '进攻方二号矿场入口')
   assert.match(map(next).notes, /^我的备注\n临界点 PC/)
   assert.doesNotMatch(map(next).notes, /待核实|未唯一对应/)

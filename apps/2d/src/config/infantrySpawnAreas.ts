@@ -9,6 +9,7 @@ import ordinarySnapshot from './pcOrdinaryAttackDefenseInfantry.json'
 import skyportAttackDefense from './skyportPcAttackDefenseData.json'
 import type { CapturePoint, Side, StageSpawnPoint } from '../types'
 import type { GameDataPlatform } from './gameDataPlatform'
+import { FLASHPOINT_EVENT_PREFIX } from './flashpointStageFour'
 
 export type InfantrySpawnGroupKind = 'inner' | 'outer'
 
@@ -63,8 +64,10 @@ export function infantrySpawnAreasForBase(
 ): InfantrySpawnBase | null {
   const source = candidateSource(mapId, platform, modeId)
   if (!source) return null
-  const binding = source.data.bases.find((base) => base.modeId === modeId && base.stageId === stageId
-    && spawn.stageId === stageId && base.spawnUid === spawn.uid && base.side === spawn.side
+  const copied = mapId === 'flashpoint' && stageId === 'S4' && spawn.uid.startsWith(FLASHPOINT_EVENT_PREFIX)
+  const originalUid = copied ? spawn.uid.slice(FLASHPOINT_EVENT_PREFIX.length) : spawn.uid
+  const binding = source.data.bases.find((base) => base.modeId === modeId && base.stageId === (copied ? 'S3' : stageId)
+    && spawn.stageId === stageId && base.spawnUid === originalUid && base.side === spawn.side
     && Math.hypot(base.marker[0] - spawn.lat, base.marker[1] - spawn.lng) < 0.01)
   if (!binding) return null
   return {
@@ -89,7 +92,8 @@ export function infantrySpawnAreasForObjective(
 ): InfantrySpawnObjective | null {
   const source = candidateSource(mapId, platform, modeId)
   if (!source) return null
-  const objective = source.data.objectives.find((item) => item.stageId === stageId && item.icon === point.icon
+  const referenceStage = mapId === 'flashpoint' && stageId === 'S4' ? 'S3' : stageId
+  const objective = source.data.objectives.find((item) => item.stageId === referenceStage && item.icon === point.icon
     && Math.hypot(item.marker[0] - point.lat, item.marker[1] - point.lng) < 0.01)
   if (!objective) return null
   return {

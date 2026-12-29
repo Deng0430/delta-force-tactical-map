@@ -12,6 +12,10 @@ export default function ExplorerTouchPad({camera,flying}:Props) {
   const stick = useRef<Contact | null>(null), look = useRef<Contact | null>(null)
   const held = useRef(new Map<Hold,number>())
   useEffect(() => {
+    // A switch back to walking unmounts the down button before pointerup.
+    if (!flying) held.current.delete('descend')
+  }, [flying])
+  useEffect(() => {
     const holds=held.current
     const clear = () => {
       holds.clear(); stick.current=null; look.current=null
@@ -42,7 +46,7 @@ export default function ExplorerTouchPad({camera,flying}:Props) {
   }
   const start = (event:ReactPointer, movement:boolean) => {
     const slot=movement?stick:look
-    if (slot.current || event.button!==0) return
+    if (slot.current || (event.pointerType!=='touch' && event.button!==0)) return
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
     const rect=event.currentTarget.getBoundingClientRect()
@@ -57,17 +61,33 @@ export default function ExplorerTouchPad({camera,flying}:Props) {
       if (knob.current) knob.current.style.transform=''
     }
     held.current.forEach((id,action) => {
-      if (id===event.pointerId) { held.current.delete(action);camera.hold(action,false) }
+      if (id!==event.pointerId) return
+      if (action==='rise' && event.type!=='pointerup') camera.cancelPadTap()
+      held.current.delete(action);camera.hold(action,false)
     })
   }
   function hold(action:Hold, label:string, icon:string) {
-    return <button key={action} type="button" onPointerDown={event=>{
-      if (event.button!==0 || held.current.has(action)) return
+    const jump=action==='rise'
+    const press=(time:number)=>{
+      if (jump) camera.pressJump('pad',time)
+      if (!jump || camera.mode==='fly') camera.hold(action,true)
+    }
+    return <button key={action} type="button" className={jump?'explore-jump':undefined}
+      title={jump?(flying?'按住上升，双击返回步行':'跳跃，双击切换飞行'):label}
+      onPointerDown={event=>{
+      if ((event.pointerType!=='touch' && event.button!==0) || held.current.has(action)) return
+      event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
       held.current.set(action,event.pointerId)
-      camera.hold(action,true)
-    }} onKeyDown={event=>{if (event.key==='Enter'||event.key===' ') camera.hold(action,true)}}
-      onKeyUp={()=>camera.hold(action,false)} onBlur={()=>{if(!held.current.has(action)) camera.hold(action,false)}}>
+      press(event.timeStamp)
+    }} onKeyDown={event=>{
+      if (event.key!=='Enter' && event.key!==' ') return
+      event.preventDefault();event.stopPropagation()
+      if (!event.repeat && !held.current.has(action)) press(event.timeStamp)
+    }} onKeyUp={event=>{
+      if ((event.key==='Enter'||event.key===' ') && !held.current.has(action)) camera.hold(action,false)
+    }} onBlur={()=>{if(!held.current.has(action)) camera.hold(action,false)}}
+      onClick={event=>{if(jump && event.detail===0) camera.pressJump('pad',event.timeStamp)}}>
       <i className={'fa-solid fa-'+icon} aria-hidden="true"/>{label}
     </button>
   }
@@ -79,12 +99,13 @@ export default function ExplorerTouchPad({camera,flying}:Props) {
     </div>
     <div className="explore-modes">
       <button type="button" onClick={()=>camera.exit()}><i className="fa-solid fa-arrow-left" aria-hidden="true"/>战术视角</button>
-      <button type="button" onClick={()=>camera.toggleFlight()}><i className={flying?'fa-solid fa-person-walking':'fa-solid fa-feather'} aria-hidden="true"/>{flying?'步行':'飞行'}</button>
     </div>
     <div className="explore-actions">
       {hold('fast','加速','angles-up')}
-      {flying ? <div>{hold('rise','上升','arrow-up')}{hold('descend','下降','arrow-down')}</div>
-        : <button type="button" onClick={()=>camera.jump()}><i className="fa-solid fa-arrow-up" aria-hidden="true"/>跳跃</button>}
+      <div>
+        {flying && hold('descend','下降','arrow-down')}
+        {hold('rise',flying?'上升':'跳跃','arrow-up')}
+      </div>
     </div>
   </div>
 }

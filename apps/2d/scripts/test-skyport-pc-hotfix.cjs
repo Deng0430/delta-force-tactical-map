@@ -36,7 +36,7 @@ function oldStore() {
 
 test('PC ordinary attack/defense shows patch-565 positions and separates post-event C3 into S4', () => {
   const store = fresh(), result = runtime(store)
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   assert.deepEqual(result.issues, [])
   assert.deepEqual(result.map.stages.map((s) => s.spawns.length), [4, 5, 6, 4])
   assert.deepEqual(result.map.stages[2].points.map((p) => p.name), ['据点C1', '据点C2'])
@@ -483,7 +483,7 @@ test('v50 adopts 80% for both PC S2 FSV rules while preserving coordinates, note
   old.profiles.push({ ...clone(profile(old, 'attack-defense')), id: 'custom-mode', name: '自定义' })
   const before = clone(old)
   const migrated = normalizeModeConfigStore(old)
-  assert.equal(migrated.version, 83)
+  assert.equal(migrated.version, 84)
   for (const mode of ['attack-defense', 'winner-takes-all']) {
     const updated = map(migrated, mode)
     const rule = updated.vehicleRefreshRules.find((item) => item.objective === 'S2' && item.uid !== 'custom_s2_fsv')

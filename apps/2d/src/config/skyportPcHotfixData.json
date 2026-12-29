@@ -5229,6 +5229,16 @@
       }
     }
   ],
+  "coincidentVerticalZiplineAnchors": [
+    {
+      "lineId": "skyport_pc_zipline_c08087487a9ec285",
+      "lowerElevationMeters": 12.4731396484375
+    },
+    {
+      "lineId": "skyport_pc_zipline_7059341bcad5ede5",
+      "lowerElevationMeters": 12.4731396484375
+    }
+  ],
   "priorZiplinePositions": [
     {
       "uid": "skyport_pc_zipline_b485db23edea110f",

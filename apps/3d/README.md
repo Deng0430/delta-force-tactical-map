@@ -37,7 +37,7 @@ npm run build
 
 仓库已包含 [三维运行清单](scene-assets.lock.json) 中的全部场景和载具。将构建生成的 `dist/` 内容发布到站点根路径即可使用 2D / 3D 工作台，无需外部模型库。Windows 使用 Tauri + WebView2，Android 复用同一套 Capacitor 原生工程。完整构建与校验见[双端发行说明](../../docs/unified-release.md)。
 
-横屏触控：单指平移，双指捏合缩放、旋转改变朝向、同向上下滑动调整俯仰。探索时用左下方摇杆移动，滑动画面转向；右下方可跳跃、加速或升降。切换到绘图工具时收起摇杆，选择“战术视角”退出探索。
+横屏触控：单指平移，双指捏合缩放、旋转改变朝向，双指同向上下滑动调整俯仰。探索时用左侧摇杆移动，滑动画面转向；移动时可以按住「加速」或轻点「跳跃」。双击「跳跃」进入飞行，原键变为「上升」。按住「上升」或「下降」控制高度，双击「上升」返回步行。切换到绘图工具时收起摇杆，选择「战术视角」退出探索。
 
 ### 数据与代码同步
 
@@ -66,7 +66,7 @@ npm run build
 
 ## 0.1.6-beta.2 更新内容
 
-当前最新发布版本为 `0.1.6-beta.2`，在 GitHub Releases 中按普通发布提供。
+`0.1.6-beta.2` 在 GitHub Releases 中按普通发布提供。
 
 - 新增“天际港”地图，固化 PC／手游攻防的三个阶段、七个据点、防线、占领区、攻守活动区、复活点、地图道具和部署载具，补充对应图例及“火神炮”入口。
 - 天际港胜者为王暂以对应端攻防数据的独立深复制作为底稿，四份配置互不影响；尚不代表胜者专属适配完成。
@@ -157,7 +157,7 @@ npm run build:win
 Windows 发布安装包使用英文文件名：
 
 ```text
-release/0.3.0-beta.1/deltaforce-tactical-map-0.3.0-beta.1-webview2-setup.exe
+release/0.3.0-beta.2/deltaforce-tactical-map-0.3.0-beta.2-webview2-setup.exe
 ```
 
 ### Android
@@ -167,7 +167,7 @@ Android 版本固定横屏运行，支持沉浸式全屏、挖孔屏和圆角屏
 Android 应用界面保持中文，发布 APK 使用英文文件名：
 
 ```text
-release/0.3.0-beta.1/deltaforce-tactical-map-0.3.0-beta.1-android-debug.apk
+release/0.3.0-beta.2/deltaforce-tactical-map-0.3.0-beta.2-android-debug.apk
 ```
 
 Android 构建需要 Java 21、Android Studio 和 Android SDK 36：

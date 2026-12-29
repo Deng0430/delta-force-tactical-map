@@ -75,7 +75,7 @@ test('snapshot retains current PC provenance, original geometry and explicit S4 
 })
 test('fresh PC defaults in both modes expose source boundaries, props and post-event geometry', () => {
   const store = fresh()
-  assert.equal(store.version, 83)
+  assert.equal(store.version, 84)
   for (const mode of modes) {
     assertRegions(store, mode)
     const config = map(store, mode)
@@ -198,7 +198,7 @@ test('source update is one-time; editor changes and official/backup roundtrips s
   storage.set(api.MODE_CONFIG_STORAGE_KEY, JSON.stringify(legacy()))
   writes = 0
   const loaded = api.loadModeConfigStore()
-  assert.equal(loaded.version, 83)
+  assert.equal(loaded.version, 84)
   assert.equal(writes, 1)
   api.loadModeConfigStore()
   assert.equal(writes, 1)

@@ -6,7 +6,7 @@ const gap = 8
 const panelWidth = 276
 const minPanelWidth = 128
 const comfortableHeight = 248
-const controlSelector = '.leaflet-top, .leaflet-bottom, .collapse-float, .point-detail, .zone-legend, .runtime-data-notice, .skill-action-hint, .wg-notes-dock'
+const controlSelector = '.leaflet-top, .leaflet-bottom, .explorer-minimap, .map-bearing-column, .collapse-float, .point-detail, .zone-legend, .runtime-data-notice, .skill-action-hint, .wg-notes-dock'
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
 function placeSettings(panel: HTMLElement, frame: DOMRect, anchor: DOMRect,

@@ -190,8 +190,8 @@ export default function PointMarkers({
               key={`pt-${stage.id}-${point.name}`}
               position={[point.lat, point.lng]}
               icon={makeIcon(point, stage.id, status, current && selectedStageId === stage.id && selectedName === point.name)}
-              // 同名同坐标据点跨阶段重复时，当前阶段优先接收点击。
-              zIndexOffset={current ? 1000 : 0}
+              // 同坐标时优先当前阶段；从前面阶段点击 C1/C2，先进入常规阶段而非大事件。
+              zIndexOffset={current ? 1000 : -stageIndex}
               title={`${stage.id} · ${point.name}${current ? '' : '（点击切换阶段）'}`}
               // 绘制工具激活时禁用交互：据点图标不拦截 mousedown，绘制可穿过
               interactive={interactive}
